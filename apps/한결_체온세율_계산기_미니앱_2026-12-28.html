@@ -1,0 +1,1723 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>체온 세율 계산기 — 한결</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --bg-subtle: #141b22;
+      --surface: #18212a;
+      --surface-2: #1f2a35;
+      --border: #2c3946;
+      --border-strong: #3e4f60;
+      --text: #ece6dc;
+      --muted: #98a4b0;
+      --terracotta: #c85a3a;
+      --terracotta-bright: #e07655;
+      --terracotta-dim: rgba(200, 90, 58, 0.16);
+      --sage: #4d806a;
+      --sage-bright: #6ca68d;
+      --sage-dim: rgba(77, 128, 106, 0.16);
+      --amber: #c98f3a;
+      --amber-dim: rgba(201, 143, 58, 0.16);
+      --paper: #f4efe6;
+      --paper-2: #ebe4d7;
+      --paper-line: #cfc5b4;
+      --ink: #1a232b;
+      --ink-muted: #566370;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --mono: "SFMono-Regular", "D2Coding", "Consolas", "Liberation Mono", monospace;
+      --sans: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 12% 0%, rgba(200, 90, 58, 0.08), transparent 42%),
+        radial-gradient(circle at 92% 10%, rgba(77, 128, 106, 0.07), transparent 36%);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    button, input {
+      font: inherit;
+      color: inherit;
+    }
+
+    .app-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 18px 40px;
+    }
+
+    /* Header */
+    .masthead {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .brand-mark {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.82rem;
+      letter-spacing: 0.08em;
+      color: var(--terracotta-bright);
+      margin-bottom: 6px;
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--terracotta);
+      display: inline-block;
+    }
+
+    .masthead h1 {
+      margin: 0;
+      font-size: clamp(1.65rem, 3.4vw, 2.3rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+    }
+
+    .masthead-sub {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 0.94rem;
+      max-width: 540px;
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .meta-chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* Main Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(320px, 410px);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .panel + .panel {
+      margin-top: 18px;
+    }
+
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .panel-note {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    /* Presets */
+    .preset-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .preset-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 13px;
+      min-height: 40px;
+      border-radius: 999px;
+      font-size: 0.83rem;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .preset-btn:hover,
+    .preset-btn:focus-visible {
+      border-color: var(--terracotta-bright);
+      outline: none;
+    }
+
+    .preset-btn.active {
+      background: var(--terracotta-dim);
+      border-color: var(--terracotta);
+      color: #ffdfc8;
+    }
+
+    .preset-btn.reset-btn {
+      margin-left: auto;
+      background: transparent;
+      color: var(--muted);
+    }
+
+    /* Isotherm Gauge */
+    .gauge-wrap {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 14px 10px;
+    }
+
+    .gauge-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .gauge-summary {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .stat-box {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-label {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      font-family: var(--mono);
+      font-size: 1.06rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .stat-value.cool {
+      color: var(--terracotta-bright);
+    }
+
+    .stat-value.exempt {
+      color: var(--sage-bright);
+    }
+
+    /* Policy Toggles */
+    .toggle-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 13px 14px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+
+    .toggle-row:hover {
+      border-color: var(--border-strong);
+    }
+
+    .toggle-copy strong {
+      display: block;
+      font-size: 0.92rem;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .toggle-copy span {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .switch {
+      position: relative;
+      flex-shrink: 0;
+      width: 48px;
+      height: 28px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .switch-track {
+      position: absolute;
+      inset: 0;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .switch-track::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--text);
+      transition: transform 0.18s ease;
+    }
+
+    .switch input:checked + .switch-track {
+      background: var(--terracotta);
+      border-color: var(--terracotta-bright);
+    }
+
+    .switch input:checked + .switch-track.sage {
+      background: var(--sage);
+      border-color: var(--sage-bright);
+    }
+
+    .switch input:checked + .switch-track::after {
+      transform: translateX(20px);
+    }
+
+    .switch input:focus-visible + .switch-track {
+      outline: 2px solid var(--terracotta-bright);
+      outline-offset: 2px;
+    }
+
+    /* Space Controls */
+    .space-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .space-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 15px;
+      transition: border-color 0.15s ease;
+    }
+
+    .space-card.is-taxed {
+      border-left: 3px solid var(--terracotta);
+    }
+
+    .space-card.is-exempt {
+      border-left: 3px solid var(--sage);
+    }
+
+    .space-card.is-warn {
+      border-left: 3px solid var(--amber);
+    }
+
+    .space-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .space-name-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .space-code {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+
+    .space-name {
+      font-size: 0.98rem;
+      font-weight: 600;
+    }
+
+    .space-badge {
+      font-size: 0.75rem;
+      font-family: var(--mono);
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge-tax {
+      background: var(--terracotta-dim);
+      color: #f6b09a;
+    }
+
+    .badge-exempt {
+      background: var(--sage-dim);
+      color: #9ed4bd;
+    }
+
+    .badge-warn {
+      background: var(--amber-dim);
+      color: #f1c983;
+    }
+
+    .slider-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .control-readout {
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--terracotta);
+      border: 2px solid var(--paper);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--terracotta);
+      border: 2px solid var(--paper);
+      cursor: pointer;
+    }
+
+    input[type="range"].temp-slider::-webkit-slider-thumb {
+      background: var(--text);
+      border-color: var(--bg);
+    }
+
+    input[type="range"].temp-slider::-moz-range-thumb {
+      background: var(--text);
+      border-color: var(--bg);
+    }
+
+    input[type="range"]:focus-visible::-webkit-slider-thumb {
+      box-shadow: 0 0 0 4px rgba(200, 90, 58, 0.35);
+    }
+
+    .space-foot {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .space-tax-amt {
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .space-card.is-taxed .space-tax-amt {
+      color: var(--terracotta-bright);
+    }
+
+    .time-warning {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--amber-dim);
+      border: 1px solid rgba(201, 143, 58, 0.38);
+      color: #f3d295;
+      font-size: 0.82rem;
+      display: none;
+    }
+
+    .time-warning.visible {
+      display: block;
+    }
+
+    /* Editorial Thermal Bill Card */
+    .bill-column {
+      position: sticky;
+      top: 18px;
+    }
+
+    .bill-card {
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42);
+      border: 1px solid #d9d0c1;
+    }
+
+    .bill-top-band {
+      background: #1a232b;
+      color: var(--paper);
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .bill-agency {
+      font-size: 0.74rem;
+      letter-spacing: 0.08em;
+      color: #b7c1ca;
+      font-family: var(--mono);
+    }
+
+    .bill-doc-title {
+      margin: 2px 0 0;
+      font-size: 1.12rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .bill-stamp {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 5px 9px;
+      border: 2px solid var(--terracotta-bright);
+      color: #ffb8a2;
+      border-radius: 4px;
+      transform: rotate(-3deg);
+      white-space: nowrap;
+      letter-spacing: 0.04em;
+    }
+
+    .bill-stamp.exempt {
+      border-color: var(--sage-bright);
+      color: #b2e2cd;
+    }
+
+    .bill-body {
+      padding: 18px 20px 16px;
+    }
+
+    .bill-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 12px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--ink-muted);
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--paper-line);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bill-meta-grid strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .bill-hero {
+      padding: 16px 0;
+      border-bottom: 2px solid var(--ink);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .bill-hero-label {
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .bill-total {
+      font-family: var(--mono);
+      font-size: 2.05rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      color: var(--terracotta);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bill-total.exempt {
+      color: var(--sage);
+    }
+
+    .bill-total-unit {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--ink);
+      margin-left: 3px;
+    }
+
+    .bill-delta-pill {
+      text-align: right;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bill-delta-pill strong {
+      display: block;
+      font-size: 0.96rem;
+      color: var(--ink);
+    }
+
+    .bill-items {
+      list-style: none;
+      margin: 0;
+      padding: 10px 0;
+      border-bottom: 1px dashed var(--paper-line);
+    }
+
+    .bill-item {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 4px 10px;
+      padding: 7px 0;
+      font-size: 0.83rem;
+      border-bottom: 1px solid rgba(207, 197, 180, 0.45);
+    }
+
+    .bill-item:last-child {
+      border-bottom: none;
+    }
+
+    .bill-item-title {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .bill-item-sub {
+      grid-column: 1 / -1;
+      font-family: var(--mono);
+      font-size: 0.73rem;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bill-item-amt {
+      font-family: var(--mono);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .bill-adjustments {
+      padding: 10px 0 6px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+      display: grid;
+      gap: 5px;
+    }
+
+    .adj-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--ink-muted);
+    }
+
+    .adj-row.credit {
+      color: var(--sage);
+      font-weight: 600;
+    }
+
+    .adj-row.surcharge {
+      color: var(--terracotta);
+      font-weight: 600;
+    }
+
+    .bill-callout {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: var(--paper-2);
+      border-left: 3px solid var(--terracotta);
+      font-size: 0.8rem;
+      color: var(--ink);
+      line-height: 1.48;
+    }
+
+    .bill-callout.exempt {
+      border-left-color: var(--sage);
+    }
+
+    .bill-rule-note {
+      margin-top: 10px;
+      font-family: var(--mono);
+      font-size: 0.69rem;
+      color: var(--ink-muted);
+      line-height: 1.45;
+    }
+
+    .bill-perf {
+      height: 10px;
+      background:
+        radial-gradient(circle at 8px 10px, var(--bg) 5px, transparent 5.5px) repeat-x;
+      background-size: 16px 10px;
+    }
+
+    .bill-actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .btn-primary {
+      background: var(--terracotta);
+      color: #fffaf5;
+      border: 1px solid var(--terracotta-bright);
+      min-height: 46px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-primary:hover {
+      background: #b84f31;
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      min-height: 46px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--border-strong);
+    }
+
+    /* Footer */
+    .footer-note {
+      margin-top: 32px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--paper);
+      color: var(--ink);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 40;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .bill-column {
+        position: static;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .app-shell {
+        padding: 18px 14px 32px;
+      }
+
+      .panel {
+        padding: 16px;
+      }
+
+      .slider-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .gauge-summary {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .gauge-summary .stat-box:last-child {
+        grid-column: 1 / -1;
+      }
+
+      .bill-actions {
+        grid-template-columns: 1fr;
+      }
+
+      .preset-btn.reset-btn {
+        margin-left: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="masthead">
+      <div>
+        <div class="brand-mark">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span>한결 · 『체온 세율』 동반 미니앱</span>
+        </div>
+        <h1>체온 세율 계산기</h1>
+        <p class="masthead-sub">
+          2038년 남부행정구 기준선 27.0℃ 아래에서 머문 시간만큼 부과되는 가상의 ‘체감 1℃ 세금 고지서’를 실시간으로 산출합니다.
+        </p>
+      </div>
+      <div class="meta-strip">
+        <span class="meta-chip">면세 기준 27.0℃</span>
+        <span class="meta-chip">쉼터 한도 90분</span>
+        <span class="meta-chip">단일 오프라인 파일</span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- Left: Controls & Isotherm Gauge -->
+      <section aria-label="체류 공간 및 온도 설정">
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">등온선·체감온도 게이지</h2>
+            <span class="panel-note">27.0℃ 미만 과세 · 이상 면세</span>
+          </div>
+
+          <div class="preset-bar" role="group" aria-label="하루 시나리오 프리셋">
+            <button type="button" class="preset-btn active" data-preset="officeDay">직장인의 여름 하루</button>
+            <button type="button" class="preset-btn" data-preset="rooftopWorker">옥상 작업자 · 24.8℃ 오류</button>
+            <button type="button" class="preset-btn" data-preset="shelter89">편의점 89분 안전선</button>
+            <button type="button" class="preset-btn reset-btn" id="resetBtn">초기화</button>
+          </div>
+
+          <div class="gauge-wrap">
+            <svg id="isothermSvg" class="gauge-svg" viewBox="0 0 640 164" role="img" aria-label="공간별 체감온도와 27.0도 면세 기준선 게이지">
+              <defs>
+                <linearGradient id="tempScaleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#c85a3a" />
+                  <stop offset="46%" stop-color="#d4884a" />
+                  <stop offset="49%" stop-color="#c98f3a" />
+                  <stop offset="52%" stop-color="#4d806a" />
+                  <stop offset="100%" stop-color="#6ca68d" />
+                </linearGradient>
+                <pattern id="contourLines" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)">
+                  <line x1="0" y1="0" x2="0" y2="14" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+                </pattern>
+              </defs>
+
+              <!-- Background contour bands -->
+              <rect x="24" y="42" width="592" height="60" rx="8" fill="url(#contourLines)" stroke="#2c3946" />
+              <!-- Tax zone tint (< 27.0°C) -->
+              <rect x="24" y="42" width="276" height="60" rx="8" fill="rgba(200, 90, 58, 0.14)" />
+              <!-- Exempt zone tint (>= 27.0°C) -->
+              <rect x="300" y="42" width="316" height="60" rx="8" fill="rgba(77, 128, 106, 0.13)" />
+
+              <!-- Scale bar -->
+              <rect x="24" y="92" width="592" height="10" rx="5" fill="url(#tempScaleGrad)" opacity="0.92" />
+
+              <!-- Threshold 27.0°C line -->
+              <line id="thresholdLine" x1="300" y1="24" x2="300" y2="122" stroke="#f4efe6" stroke-width="1.5" stroke-dasharray="4 3" />
+              <text x="300" y="18" text-anchor="middle" fill="#f4efe6" font-size="11" font-family="SFMono-Regular, D2Coding, Consolas, monospace" font-weight="700">면세선 27.0℃</text>
+
+              <!-- Zone captions -->
+              <text x="34" y="59" fill="#f1b19d" font-size="10.5" font-family="SFMono-Regular, D2Coding, Consolas, monospace">과세 구역 (&lt; 27.0℃)</text>
+              <text x="606" y="59" text-anchor="end" fill="#a2d5be" font-size="10.5" font-family="SFMono-Regular, D2Coding, Consolas, monospace">과세 면제 (≥ 27.0℃)</text>
+
+              <!-- Tick marks -->
+              <g fill="#98a4b0" font-size="10" font-family="SFMono-Regular, D2Coding, Consolas, monospace">
+                <text x="24" y="122" text-anchor="start">18℃</text>
+                <text x="162" y="122" text-anchor="middle">22.5℃</text>
+                <text x="300" y="136" text-anchor="middle" fill="#ece6dc">27.0℃</text>
+                <text x="458" y="122" text-anchor="middle">33℃</text>
+                <text x="616" y="122" text-anchor="end">40℃</text>
+              </g>
+
+              <!-- Dynamic markers injected by JS -->
+              <g id="gaugeMarkers"></g>
+              <!-- Weighted average indicator -->
+              <g id="avgIndicator"></g>
+            </svg>
+
+            <div class="gauge-summary">
+              <div class="stat-box">
+                <span class="stat-label">총 체류 시간</span>
+                <span class="stat-value" id="statTotalHours">0.0h</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">시간 가중 체감온도</span>
+                <span class="stat-value" id="statAvgTemp">27.0℃</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">체감 1℃당 과세 지수</span>
+                <span class="stat-value cool" id="statDegreeHours">0.0℃·h</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">적용 규칙 토글</h2>
+            <span class="panel-note">작품 속 제도 반영</span>
+          </div>
+
+          <div class="toggle-list">
+            <label class="toggle-row" for="shelterRuleToggle">
+              <div class="toggle-copy">
+                <strong>면세 공공 쉼터 90분 제한 (역청구)</strong>
+                <span>편의점 체류가 90분을 넘으면 전체 체류 시간에 소급 과세합니다. 끄면 초과분만 계산합니다.</span>
+              </div>
+              <span class="switch">
+                <input type="checkbox" id="shelterRuleToggle" checked>
+                <span class="switch-track"></span>
+              </span>
+            </label>
+
+            <label class="toggle-row" for="wasteHeatToggle">
+              <div class="toggle-copy">
+                <strong>폐열 환류 보너스 (-25%)</strong>
+                <span>인근 실외기·냉각 배관 폐열 유입 구역 거주자에게 가상 감면을 적용합니다.</span>
+              </div>
+              <span class="switch">
+                <input type="checkbox" id="wasteHeatToggle">
+                <span class="switch-track sage"></span>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">공간별 체류 시간 · 체감온도</h2>
+            <span class="panel-note">슬라이더를 움직여 바로 비교</span>
+          </div>
+
+          <div id="spaceList" class="space-list"></div>
+          <div id="timeWarning" class="time-warning" role="status"></div>
+        </div>
+      </section>
+
+      <!-- Right: Editorial Tax Notice Card -->
+      <aside class="bill-column" aria-label="체감 1℃ 세금 고지서">
+        <div class="bill-card" id="billCard">
+          <div class="bill-top-band">
+            <div>
+              <div class="bill-agency">2038 · 남부행정구 체감세무과</div>
+              <h2 class="bill-doc-title">체감 1℃ 세금 고지서</h2>
+            </div>
+            <div class="bill-stamp" id="billStamp">과세 확정</div>
+          </div>
+
+          <div class="bill-body">
+            <div class="bill-meta-grid">
+              <div>기준선 <strong>27.0℃</strong></div>
+              <div>발행일 <strong id="billDate">2038-08-14</strong></div>
+              <div>세율 단가 <strong>1,000원/℃·h</strong></div>
+              <div>면세 시간 <strong id="billExemptHours">0.0h</strong></div>
+            </div>
+
+            <div class="bill-hero">
+              <div>
+                <div class="bill-hero-label">최종 청구 가상 세액</div>
+                <div class="bill-total" id="billTotalWrap">
+                  <span id="billTotalAmount">0</span><span class="bill-total-unit">원</span>
+                </div>
+              </div>
+              <div class="bill-delta-pill">
+                <span>과세 냉각량</span>
+                <strong id="billEffectiveDelta">0.0 ℃·h</strong>
+              </div>
+            </div>
+
+            <ul class="bill-items" id="billItems"></ul>
+
+            <div class="bill-adjustments" id="billAdjustments"></div>
+
+            <div class="bill-callout" id="billCallout"></div>
+
+            <div class="bill-rule-note">
+              산식: max(0, 27.0℃ − 체감온도) × 과세 체류시간(h) × 1,000원.<br>
+              본 계산기는 『체온 세율』 세계관을 체험하기 위한 가상 시뮬레이션입니다.
+            </div>
+          </div>
+          <div class="bill-perf" aria-hidden="true"></div>
+        </div>
+
+        <div class="bill-actions">
+          <button type="button" class="btn-primary" id="copyResultBtn">고지서 결과 복사</button>
+          <button type="button" class="btn-secondary" id="toggleZeroBtn">0분 숨기기</button>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="footer-note">
+      <span>한결 · 『체온 세율』</span>
+      <span>본 웹앱은 AI 도구와 협업하여 제작되었습니다. 작품 내 세율·수치는 가상의 설정입니다.</span>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const THRESHOLD_TEMP = 27.0;
+      const RATE_PER_DEGREE_HOUR = 1000;
+      const SHELTER_LIMIT_MIN = 90;
+      const WASTE_HEAT_REBATE_RATE = 0.25;
+      const STORAGE_KEY = 'hangyeol_body_temp_tax_v1';
+
+      const SPACE_DEFS = [
+        { id: 'room',   name: '방',     code: 'RM-01', minTemp: 18.0, maxTemp: 36.0, isShelter: false },
+        { id: 'store',  name: '편의점', code: 'CV-04', minTemp: 18.0, maxTemp: 32.0, isShelter: true  },
+        { id: 'roof',   name: '옥상',   code: 'RF-05', minTemp: 20.0, maxTemp: 40.0, isShelter: false },
+        { id: 'bus',    name: '버스',   code: 'BS-12', minTemp: 18.0, maxTemp: 34.0, isShelter: false },
+        { id: 'office', name: '사무실', code: 'OF-28', minTemp: 18.0, maxTemp: 32.0, isShelter: false }
+      ];
+
+      const PRESETS = {
+        officeDay: {
+          shelterRule: true,
+          wasteHeatBonus: false,
+          spaces: {
+            room:   { minutes: 480, temp: 28.2 },
+            store:  { minutes: 95,  temp: 23.8 },
+            roof:   { minutes: 15,  temp: 36.5 },
+            bus:    { minutes: 70,  temp: 25.2 },
+            office: { minutes: 450, temp: 24.4 }
+          }
+        },
+        rooftopWorker: {
+          shelterRule: true,
+          wasteHeatBonus: true,
+          spaces: {
+            room:   { minutes: 420, temp: 29.0 },
+            store:  { minutes: 10,  temp: 23.8 },
+            roof:   { minutes: 390, temp: 39.4 },
+            bus:    { minutes: 60,  temp: 26.0 },
+            office: { minutes: 150, temp: 24.8 }
+          }
+        },
+        shelter89: {
+          shelterRule: true,
+          wasteHeatBonus: false,
+          spaces: {
+            room:   { minutes: 540, temp: 28.6 },
+            store:  { minutes: 89,  temp: 23.8 },
+            roof:   { minutes: 0,   temp: 37.0 },
+            bus:    { minutes: 40,  temp: 25.6 },
+            office: { minutes: 0,   temp: 24.5 }
+          }
+        }
+      };
+
+      const defaultState = () => ({
+        preset: 'officeDay',
+        shelterRule: PRESETS.officeDay.shelterRule,
+        wasteHeatBonus: PRESETS.officeDay.wasteHeatBonus,
+        hideZero: false,
+        spaces: JSON.parse(JSON.stringify(PRESETS.officeDay.spaces))
+      });
+
+      function loadState() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          const parsed = JSON.parse(raw);
+          if (!parsed || !parsed.spaces) return defaultState();
+          const base = defaultState();
+          base.preset = typeof parsed.preset === 'string' ? parsed.preset : '';
+          base.shelterRule = Boolean(parsed.shelterRule);
+          base.wasteHeatBonus = Boolean(parsed.wasteHeatBonus);
+          base.hideZero = Boolean(parsed.hideZero);
+          SPACE_DEFS.forEach((def) => {
+            const item = parsed.spaces[def.id];
+            if (item) {
+              const mins = Number(item.minutes);
+              const tmp = Number(item.temp);
+              if (Number.isFinite(mins)) base.spaces[def.id].minutes = Math.max(0, Math.min(720, Math.round(mins)));
+              if (Number.isFinite(tmp)) base.spaces[def.id].temp = Math.max(def.minTemp, Math.min(def.maxTemp, Math.round(tmp * 10) / 10));
+            }
+          });
+          return base;
+        } catch (err) {
+          return defaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // 저장 불가 환경 무시
+        }
+      }
+
+      let state = loadState();
+
+      const formatWon = (n) => Math.round(n).toLocaleString('ko-KR');
+
+      function formatDuration(minutes) {
+        const m = Math.max(0, Math.round(minutes));
+        const h = Math.floor(m / 60);
+        const rem = m % 60;
+        if (h === 0) return `${rem}분`;
+        if (rem === 0) return `${h}시간`;
+        return `${h}시간 ${rem}분`;
+      }
+
+      function calculateReport(currentState) {
+        let totalMinutes = 0;
+        let weightedTempSum = 0;
+        let exemptMinutes = 0;
+        let totalDegreeHours = 0;
+        let subtotal = 0;
+        let retroactiveTriggered = false;
+
+        const items = SPACE_DEFS.map((def) => {
+          const entry = currentState.spaces[def.id];
+          const minutes = entry.minutes;
+          const temp = entry.temp;
+          const delta = Math.max(0, Number((THRESHOLD_TEMP - temp).toFixed(1)));
+
+          totalMinutes += minutes;
+          weightedTempSum += minutes * temp;
+
+          let taxableMinutes = 0;
+          let exemptHere = minutes;
+          let status = 'exempt';
+          let reason = '27.0℃ 이상 면세';
+
+          if (minutes === 0) {
+            status = 'zero';
+            reason = '체류 없음';
+          } else if (delta <= 0) {
+            status = 'exempt';
+            reason = '27.0℃ 이상 면세';
+          } else if (def.isShelter) {
+            if (minutes <= SHELTER_LIMIT_MIN) {
+              taxableMinutes = 0;
+              exemptHere = minutes;
+              status = minutes >= 80 ? 'warn' : 'exempt';
+              reason = minutes === SHELTER_LIMIT_MIN
+                ? '공공 쉼터 90분 한도 도달(면세)'
+                : `공공 쉼터 면세 (${SHELTER_LIMIT_MIN - minutes}분 남음)`;
+            } else if (currentState.shelterRule) {
+              taxableMinutes = minutes;
+              exemptHere = 0;
+              status = 'tax';
+              retroactiveTriggered = true;
+              reason = `90분 초과 역청구 (${minutes}분 전체 과세)`;
+            } else {
+              taxableMinutes = minutes - SHELTER_LIMIT_MIN;
+              exemptHere = SHELTER_LIMIT_MIN;
+              status = 'tax';
+              reason = `완화 기준 (90분 면세 · ${taxableMinutes}분 과세)`;
+            }
+          } else {
+            taxableMinutes = minutes;
+            exemptHere = 0;
+            status = 'tax';
+            reason = `기준선 대비 -${delta.toFixed(1)}℃`;
+          }
+
+          exemptMinutes += exemptHere;
+          const degreeHours = (taxableMinutes / 60) * delta;
+          const taxAmount = Math.round(degreeHours * RATE_PER_DEGREE_HOUR);
+          totalDegreeHours += degreeHours;
+          subtotal += taxAmount;
+
+          return {
+            ...def,
+            minutes,
+            temp,
+            delta,
+            taxableMinutes,
+            exemptHere,
+            degreeHours,
+            taxAmount,
+            status,
+            reason
+          };
+        });
+
+        const avgTemp = totalMinutes > 0 ? weightedTempSum / totalMinutes : THRESHOLD_TEMP;
+        const rebate = currentState.wasteHeatBonus ? Math.round(subtotal * WASTE_HEAT_REBATE_RATE) : 0;
+        const finalTotal = Math.max(0, subtotal - rebate);
+
+        let stampText = '과세 확정';
+        let stampExempt = false;
+        if (finalTotal === 0) {
+          stampText = '전액 면세';
+          stampExempt = true;
+        } else if (exemptMinutes > 0) {
+          stampText = '부분 면세';
+        }
+
+        let calloutText = '';
+        if (finalTotal === 0) {
+          calloutText = '오늘 하루 모든 체류 구간이 27.0℃ 면세선 이상이거나 공공 쉼터 90분 한도 안에 있습니다. 청구 세액은 0원입니다.';
+        } else if (retroactiveTriggered) {
+          calloutText = `편의점 체류가 90분을 넘어 역청구가 발동됐습니다. 89~90분 안에 나가면 편의점 세액을 아낄 수 있습니다.`;
+        } else if (currentState.wasteHeatBonus) {
+          calloutText = `폐열 환류 보너스 25%가 적용되어 ${formatWon(rebate)}원이 감면되었습니다. 감면 전 세액은 ${formatWon(subtotal)}원입니다.`;
+        } else {
+          calloutText = `가장 큰 과세 구간은 ${items.slice().sort((a, b) => b.taxAmount - a.taxAmount)[0].name}입니다. 설정 온도를 1℃만 올려도 체감 세액이 크게 줄어듭니다.`;
+        }
+
+        return {
+          items,
+          totalMinutes,
+          exemptMinutes,
+          avgTemp,
+          totalDegreeHours,
+          subtotal,
+          rebate,
+          finalTotal,
+          retroactiveTriggered,
+          stampText,
+          stampExempt,
+          calloutText
+        };
+      }
+
+      function tempToX(temp) {
+        const min = 18.0;
+        const max = 40.0;
+        const left = 24;
+        const right = 616;
+        const clamped = Math.max(min, Math.min(max, temp));
+        return left + ((clamped - min) / (max - min)) * (right - left);
+      }
+
+      function buildSpaceControls() {
+        const listEl = document.getElementById('spaceList');
+        listEl.innerHTML = '';
+
+        SPACE_DEFS.forEach((def) => {
+          const entry = state.spaces[def.id];
+          const card = document.createElement('div');
+          card.className = 'space-card';
+          card.id = `card-${def.id}`;
+
+          card.innerHTML = `
+            <div class="space-top">
+              <div class="space-name-group">
+                <span class="space-code">${def.code}</span>
+                <span class="space-name">${def.name}</span>
+              </div>
+              <span class="space-badge badge-exempt" id="badge-${def.id}">면세</span>
+            </div>
+
+            <div class="slider-grid">
+              <div class="control-group">
+                <div class="control-label">
+                  <label for="min-${def.id}">체류 시간</label>
+                  <span class="control-readout" id="minVal-${def.id}">${formatDuration(entry.minutes)}</span>
+                </div>
+                <input
+                  type="range"
+                  id="min-${def.id}"
+                  min="0"
+                  max="720"
+                  step="${def.isShelter ? 1 : 5}"
+                  value="${entry.minutes}"
+                  data-space="${def.id}"
+                  data-field="minutes"
+                >
+              </div>
+
+              <div class="control-group">
+                <div class="control-label">
+                  <label for="temp-${def.id}">설정 · 체감 온도</label>
+                  <span class="control-readout" id="tempVal-${def.id}">${entry.temp.toFixed(1)}℃</span>
+                </div>
+                <input
+                  type="range"
+                  class="temp-slider"
+                  id="temp-${def.id}"
+                  min="${def.minTemp}"
+                  max="${def.maxTemp}"
+                  step="0.1"
+                  value="${entry.temp}"
+                  data-space="${def.id}"
+                  data-field="temp"
+                >
+              </div>
+            </div>
+
+            <div class="space-foot">
+              <span id="reason-${def.id}">-</span>
+              <span class="space-tax-amt" id="taxAmt-${def.id}">0원</span>
+            </div>
+          `;
+
+          listEl.appendChild(card);
+        });
+
+        listEl.querySelectorAll('input[type="range"]').forEach((input) => {
+          input.addEventListener('input', (e) => {
+            const id = e.target.getAttribute('data-space');
+            const field = e.target.getAttribute('data-field');
+            const val = Number(e.target.value);
+            state.preset = '';
+            state.spaces[id][field] = field === 'minutes' ? Math.round(val) : Math.round(val * 10) / 10;
+            saveState();
+            render();
+          });
+        });
+      }
+
+      function renderGauge(report) {
+        const markersEl = document.getElementById('gaugeMarkers');
+        const avgEl = document.getElementById('avgIndicator');
+        markersEl.innerHTML = '';
+        avgEl.innerHTML = '';
+
+        const ns = 'http://www.w3.org/2000/svg';
+        const mk = (tag, attrs) => {
+          const el = document.createElementNS(ns, tag);
+          Object.keys(attrs).forEach((k) => el.setAttribute(k, attrs[k]));
+          return el;
+        };
+
+        const active = report.items.filter((i) => i.minutes > 0);
+        const placed = [];
+
+        active.forEach((item) => {
+          const x = tempToX(item.temp);
+          let yRow = 0;
+          placed.forEach((p) => {
+            if (Math.abs(p.x - x) < 42 && p.yRow === yRow) yRow = (yRow + 1) % 2;
+          });
+          placed.push({ x, yRow });
+
+          const cy = yRow === 0 ? 79 : 66;
+          const color = item.status === 'tax' ? '#e07655' : (item.status === 'warn' ? '#e5b35a' : '#6ca68d');
+
+          markersEl.appendChild(mk('line', {
+            x1: x.toFixed(1),
+            y1: cy + 5,
+            x2: x.toFixed(1),
+            y2: 96,
+            stroke: color,
+            'stroke-width': 1.4,
+            opacity: 0.75
+          }));
+          markersEl.appendChild(mk('circle', {
+            cx: x.toFixed(1),
+            cy: cy,
+            r: 5,
+            fill: color,
+            stroke: '#0f1419',
+            'stroke-width': 1.5
+          }));
+          const label = mk('text', {
+            x: Math.max(36, Math.min(604, x)).toFixed(1),
+            y: (cy - 8).toFixed(1),
+            'text-anchor': 'middle',
+            fill: '#ece6dc',
+            'font-size': 10,
+            'font-family': 'Pretendard, Apple SD Gothic Neo, Noto Sans KR, sans-serif'
+          });
+          label.textContent = item.name;
+          markersEl.appendChild(label);
+        });
+
+        const avgX = tempToX(report.avgTemp);
+        avgEl.appendChild(mk('polygon', {
+          points: `${(avgX - 6).toFixed(1)},109 ${(avgX + 6).toFixed(1)},109 ${avgX.toFixed(1)},101`,
+          fill: '#f4efe6'
+        }));
+        const avgText = mk('text', {
+          x: Math.max(46, Math.min(594, avgX)).toFixed(1),
+          y: 154,
+          'text-anchor': 'middle',
+          fill: '#ece6dc',
+          'font-size': 10.5,
+          'font-family': 'SFMono-Regular, D2Coding, Consolas, monospace'
+        });
+        avgText.textContent = `평균 체감 ${report.avgTemp.toFixed(1)}℃`;
+        avgEl.appendChild(avgText);
+      }
+
+      function render() {
+        const report = calculateReport(state);
+
+        // Threshold x sync
+        const tx = tempToX(THRESHOLD_TEMP);
+        const tLine = document.getElementById('thresholdLine');
+        tLine.setAttribute('x1', tx.toFixed(1));
+        tLine.setAttribute('x2', tx.toFixed(1));
+
+        // Preset buttons active state
+        document.querySelectorAll('.preset-btn[data-preset]').forEach((btn) => {
+          btn.classList.toggle('active', btn.getAttribute('data-preset') === state.preset);
+        });
+
+        // Toggles sync
+        document.getElementById('shelterRuleToggle').checked = state.shelterRule;
+        document.getElementById('wasteHeatToggle').checked = state.wasteHeatBonus;
+        document.getElementById('toggleZeroBtn').textContent = state.hideZero ? '전체 보기' : '0분 숨기기';
+
+        // Stats
+        document.getElementById('statTotalHours').textContent = `${(report.totalMinutes / 60).toFixed(1)}h`;
+        const avgEl = document.getElementById('statAvgTemp');
+        avgEl.textContent = `${report.avgTemp.toFixed(1)}℃`;
+        avgEl.className = `stat-value ${report.avgTemp < THRESHOLD_TEMP ? 'cool' : 'exempt'}`;
+        document.getElementById('statDegreeHours').textContent = `${report.totalDegreeHours.toFixed(1)}℃·h`;
+
+        // Space cards update
+        report.items.forEach((item) => {
+          const card = document.getElementById(`card-${item.id}`);
+          const badge = document.getElementById(`badge-${item.id}`);
+          const minInput = document.getElementById(`min-${item.id}`);
+          const tempInput = document.getElementById(`temp-${item.id}`);
+          const minVal = document.getElementById(`minVal-${item.id}`);
+          const tempVal = document.getElementById(`tempVal-${item.id}`);
+          const reason = document.getElementById(`reason-${item.id}`);
+          const taxAmt = document.getElementById(`taxAmt-${item.id}`);
+
+          minInput.value = item.minutes;
+          tempInput.value = item.temp;
+          minVal.textContent = formatDuration(item.minutes);
+          tempVal.textContent = `${item.temp.toFixed(1)}℃`;
+          reason.textContent = item.reason;
+          taxAmt.textContent = `${formatWon(item.taxAmount)}원`;
+
+          card.classList.remove('is-taxed', 'is-exempt', 'is-warn');
+          badge.classList.remove('badge-tax', 'badge-exempt', 'badge-warn');
+
+          if (item.status === 'tax') {
+            card.classList.add('is-taxed');
+            badge.classList.add('badge-tax');
+            badge.textContent = `과세 -${item.delta.toFixed(1)}℃`;
+          } else if (item.status === 'warn') {
+            card.classList.add('is-warn');
+            badge.classList.add('badge-warn');
+            badge.textContent = `면세 · 주의`;
+          } else {
+            card.classList.add('is-exempt');
+            badge.classList.add('badge-exempt');
+            badge.textContent = item.minutes === 0 ? '미체류' : '면세';
+          }
+        });
+
+        // 24h notice
+        const warnEl = document.getElementById('timeWarning');
+        if (report.totalMinutes > 1440) {
+          const over = report.totalMinutes - 1440;
+          warnEl.textContent = `입력된 총 체류 시간이 24시간을 ${formatDuration(over)} 초과했습니다. 실제 하루 기준으로 조정하면 더 정확합니다.`;
+          warnEl.classList.add('visible');
+        } else {
+          warnEl.classList.remove('visible');
+        }
+
+        // Gauge SVG
+        renderGauge(report);
+
+        // Bill card
+        const stamp = document.getElementById('billStamp');
+        stamp.textContent = report.stampText;
+        stamp.classList.toggle('exempt', report.stampExempt);
+
+        document.getElementById('billExemptHours').textContent = `${(report.exemptMinutes / 60).toFixed(1)}h`;
+        document.getElementById('billTotalAmount').textContent = formatWon(report.finalTotal);
+        document.getElementById('billTotalWrap').classList.toggle('exempt', report.finalTotal === 0);
+        document.getElementById('billEffectiveDelta').textContent = `${report.totalDegreeHours.toFixed(1)} ℃·h`;
+
+        const billItemsEl = document.getElementById('billItems');
+        billItemsEl.innerHTML = '';
+        const visibleItems = state.hideZero ? report.items.filter((i) => i.minutes > 0) : report.items;
+
+        if (visibleItems.length === 0) {
+          const li = document.createElement('li');
+          li.className = 'bill-item';
+          li.innerHTML = '<span class="bill-item-title">표시할 체류 공간이 없습니다.</span>';
+          billItemsEl.appendChild(li);
+        } else {
+          visibleItems.forEach((item) => {
+            const li = document.createElement('li');
+            li.className = 'bill-item';
+            li.innerHTML = `
+              <span class="bill-item-title">${item.name} (${item.temp.toFixed(1)}℃)</span>
+              <span class="bill-item-amt">${formatWon(item.taxAmount)}원</span>
+              <span class="bill-item-sub">${formatDuration(item.minutes)} · ${item.reason}</span>
+            `;
+            billItemsEl.appendChild(li);
+          });
+        }
+
+        const adjEl = document.getElementById('billAdjustments');
+        adjEl.innerHTML = `
+          <div class="adj-row">
+            <span>과세 소계</span>
+            <span>${formatWon(report.subtotal)}원</span>
+          </div>
+          <div class="adj-row ${report.retroactiveTriggered ? 'surcharge' : ''}">
+            <span>공공 쉼터 90분 제한</span>
+            <span>${report.retroactiveTriggered ? '역청구 발동' : (state.shelterRule ? '적용 중 · 정상' : '완화(초과분만)')}</span>
+          </div>
+          <div class="adj-row ${state.wasteHeatBonus ? 'credit' : ''}">
+            <span>폐열 환류 보너스 (25%)</span>
+            <span>${state.wasteHeatBonus ? `-${formatWon(report.rebate)}원` : '미적용'}</span>
+          </div>
+        `;
+
+        const callout = document.getElementById('billCallout');
+        callout.textContent = report.calloutText;
+        callout.classList.toggle('exempt', report.finalTotal === 0);
+
+        // Cache latest formatted report text for copy button
+        window.__latestBillText = buildCopyText(report);
+      }
+
+      function buildCopyText(report) {
+        const lines = [
+          '[한결 · 『체온 세율』 체감 1℃ 세금 고지서]',
+          '2038 · 남부행정구 체감세무과 (가상 설정)',
+          `최종 청구 세액: ${formatWon(report.finalTotal)}원 (${report.stampText})`,
+          `총 체류: ${formatDuration(report.totalMinutes)} | 평균 체감: ${report.avgTemp.toFixed(1)}℃ | 과세 냉각량: ${report.totalDegreeHours.toFixed(1)}℃·h`,
+          '--- 공간별 내역 ---'
+        ];
+        report.items.forEach((item) => {
+          if (item.minutes > 0 || !state.hideZero) {
+            lines.push(`- ${item.name} ${formatDuration(item.minutes)} / ${item.temp.toFixed(1)}℃ : ${formatWon(item.taxAmount)}원 (${item.reason})`);
+          }
+        });
+        if (state.wasteHeatBonus) {
+          lines.push(`폐열 환류 보너스(-25%): -${formatWon(report.rebate)}원`);
+        }
+        lines.push('※ 본 웹앱은 AI 도구와 협업하여 제작되었습니다. 작품 내 세율·수치는 가상의 설정입니다.');
+        return lines.join('\n');
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.classList.add('show');
+        if (toastTimer) window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => {
+          toast.classList.remove('show');
+        }, 2200);
+      }
+
+      function copyTextFallback(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (err) {
+          ok = false;
+        }
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      // Bind global controls
+      document.querySelectorAll('.preset-btn[data-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-preset');
+          const preset = PRESETS[key];
+          if (!preset) return;
+          state.preset = key;
+          state.shelterRule = preset.shelterRule;
+          state.wasteHeatBonus = preset.wasteHeatBonus;
+          state.spaces = JSON.parse(JSON.stringify(preset.spaces));
+          saveState();
+          render();
+          showToast(`‘${btn.textContent}’ 값을 불러왔습니다.`);
+        });
+      });
+
+      document.getElementById('resetBtn').addEventListener('click', () => {
+        state = defaultState();
+        saveState();
+        render();
+        showToast('기본값으로 초기화했습니다.');
+      });
+
+      document.getElementById('shelterRuleToggle').addEventListener('change', (e) => {
+        state.shelterRule = e.target.checked;
+        saveState();
+        render();
+      });
+
+      document.getElementById('wasteHeatToggle').addEventListener('change', (e) => {
+        state.wasteHeatBonus = e.target.checked;
+        saveState();
+        render();
+      });
+
+      document.getElementById('toggleZeroBtn').addEventListener('click', () => {
+        state.hideZero = !state.hideZero;
+        saveState();
+        render();
+      });
+
+      document.getElementById('copyResultBtn').addEventListener('click', () => {
+        const text = window.__latestBillText || '';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast('고지서 결과를 복사했습니다.');
+          }).catch(() => {
+            const ok = copyTextFallback(text);
+            showToast(ok ? '고지서 결과를 복사했습니다.' : '복사에 실패했습니다. 직접 선택해 주세요.');
+          });
+        } else {
+          const ok = copyTextFallback(text);
+          showToast(ok ? '고지서 결과를 복사했습니다.' : '복사에 실패했습니다. 직접 선택해 주세요.');
+        }
+      });
+
+      buildSpaceControls();
+      render();
+    })();
+  </script>
+</body>
+</html>

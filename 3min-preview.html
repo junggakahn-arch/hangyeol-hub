@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf7f2">
+  <meta name="description" content="한결 장편소설 『3분 진료, 왕복 여섯 시간』 1~3화 무료 맛보기.">
+  <title>『3분 진료, 왕복 여섯 시간』 1~3화 무료 맛보기 — 한결</title>
+  <style>
+    :root {
+      --bg: #faf7f2;
+      --paper: #ffffff;
+      --ink: #1e242b;
+      --muted: #5f6b78;
+      --line: #e6dfd4;
+      --blue: #234e70;
+      --blue-soft: #eef4f9;
+      --accent: #9a4b2c;
+      --accent-soft: #fdf3ee;
+      --font-size: 17px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.85;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(250, 247, 242, .94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      width: min(920px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 12px 0;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .back-link {
+      text-decoration: none; font-weight: 700; font-size: 14px; color: var(--blue);
+    }
+    .top-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .chip {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line);
+      background: var(--paper); font-size: 12px; font-weight: 700; text-decoration: none;
+      color: var(--ink); cursor: pointer;
+    }
+    .chip:hover { border-color: var(--blue); color: var(--blue); }
+    .chip-cta {
+      background: var(--blue); color: #fff; border-color: var(--blue);
+    }
+    .chip-cta:hover { background: #193b57; color: #fff; }
+    .hero {
+      width: min(740px, calc(100% - 32px));
+      margin: 36px auto 24px;
+      padding: 32px 28px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      box-shadow: 0 10px 32px rgba(30, 36, 43, .05);
+    }
+    .eyebrow {
+      display: inline-block; padding: 5px 11px; border-radius: 999px;
+      background: var(--blue-soft); color: var(--blue);
+      font-size: 12px; font-weight: 800; letter-spacing: .04em;
+    }
+    .hero h1 {
+      margin: 14px 0 8px;
+      font-family: "Noto Serif KR", "Batang", Georgia, serif;
+      font-size: clamp(26px, 5vw, 38px); line-height: 1.25; letter-spacing: -.03em;
+    }
+    .hero-sub { margin: 0 0 18px; color: var(--muted); font-size: 15px; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 44px; padding: 0 18px; border-radius: 12px;
+      font-size: 14px; font-weight: 700; text-decoration: none;
+      border: 1px solid transparent; transition: transform .15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-primary:hover { background: #1a3d5a; }
+    .btn-secondary { background: var(--accent-soft); color: var(--accent); border-color: rgba(154, 75, 44, .25); }
+    .btn-secondary:hover { background: #f8e5db; }
+    .btn-outline { background: var(--paper); color: var(--ink); border-color: var(--line); }
+    .reader-controls {
+      width: min(740px, calc(100% - 32px));
+      margin: 0 auto 18px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      font-size: 13px; color: var(--muted);
+    }
+    .font-btns { display: inline-flex; gap: 6px; }
+    .font-btns button {
+      padding: 5px 10px; border-radius: 8px; border: 1px solid var(--line);
+      background: var(--paper); color: var(--ink); font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .font-btns button.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+    main { width: min(740px, calc(100% - 32px)); margin: 0 auto; }
+    .chapter {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: clamp(24px, 5vw, 44px);
+      margin-bottom: 28px;
+      box-shadow: 0 8px 28px rgba(30, 36, 43, .04);
+    }
+    .chapter-head { margin-bottom: 22px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+    .ch-tag { font-size: 12px; font-weight: 800; color: var(--accent); letter-spacing: .04em; }
+    .chapter-head h2 {
+      margin: 6px 0 0;
+      font-family: "Noto Serif KR", "Batang", Georgia, serif;
+      font-size: clamp(22px, 4vw, 28px); line-height: 1.3; letter-spacing: -.025em;
+    }
+    .ch-figure { margin: 0 0 24px; }
+    .ch-figure img {
+      display: block; width: 100%; height: auto; border-radius: 14px;
+      border: 1px solid var(--line);
+    }
+    .chapter-body {
+      font-family: "Noto Serif KR", "Batang", "AppleMyungjo", Georgia, serif;
+      font-size: var(--font-size);
+      line-height: 1.95;
+      word-break: keep-all;
+    }
+    .chapter-body p { margin: 0 0 1.25em; }
+    .note-card {
+      margin: 1.4em 0; padding: 14px 18px;
+      background: #f6f3ed; border-left: 3px solid var(--blue);
+      border-radius: 8px; font-family: "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      font-size: 0.92em; color: #2b3440;
+    }
+    .inline-note {
+      padding: 2px 6px; border-radius: 5px; background: #f3efe8;
+      font-family: "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; font-size: .92em;
+    }
+    .scene-break { border: 0; border-top: 1px dashed var(--line); margin: 28px 0; }
+    .continue-box {
+      background: linear-gradient(135deg, #1d3c57, #274f70);
+      color: #fff;
+      border-radius: 22px;
+      padding: clamp(26px, 5vw, 40px);
+      margin: 12px 0 42px;
+    }
+    .continue-box .eyebrow { background: rgba(255,255,255,.16); color: #fff; }
+    .continue-box h2 {
+      margin: 14px 0 10px; font-size: clamp(22px, 4vw, 29px); line-height: 1.3;
+      font-family: "Noto Serif KR", Georgia, serif;
+    }
+    .continue-box p { margin: 0 0 20px; color: rgba(255,255,255,.86); font-size: 15px; }
+    .continue-box .btn-primary { background: #fff; color: #193b57; }
+    .continue-box .btn-primary:hover { background: #eef4f9; }
+    .continue-box .btn-secondary { background: rgba(255,255,255,.14); color: #fff; border-color: rgba(255,255,255,.32); }
+    .continue-box .btn-secondary:hover { background: rgba(255,255,255,.24); }
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 24px 16px 36px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+    footer p { margin: 4px 0; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="back-link" href="index.html">← 한결 허브</a>
+      <nav class="top-nav" aria-label="회차 및 이동">
+        <a class="chip" href="#ch1">1화</a>
+        <a class="chip" href="#ch2">2화</a>
+        <a class="chip" href="#ch3">3화</a>
+        <a class="chip" href="https://junggakahn-arch.github.io/zero-cost-miniapps/02-clinic-3min-notebook.html" target="_blank" rel="noopener noreferrer">02 진료 수첩 ↗</a>
+        <a class="chip chip-cta" href="https://junggakahn.gumroad.com/l/hangyeol-3min-consultation-kr" target="_blank" rel="noopener noreferrer">완결판 구매 ($9) ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <span class="eyebrow">한결 장편소설 · 1~3화 무료 맛보기</span>
+    <h1>『3분 진료, 왕복 여섯 시간』</h1>
+    <p class="hero-sub">새벽 첫차를 타고 서울 대형병원으로 향하는 지방 환자와 보호자의 여섯 시간, 그리고 의사와 마주 앉는 단 3분의 기록. 이 페이지에서는 1~3화까지 무료로 읽으실 수 있습니다.</p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="https://junggakahn.gumroad.com/l/hangyeol-3min-consultation-kr" target="_blank" rel="noopener noreferrer">완결판(전 25화) 구매하기 ($9) ↗</a>
+      <a class="btn btn-secondary" href="https://junggakahn-arch.github.io/zero-cost-miniapps/02-clinic-3min-notebook.html" target="_blank" rel="noopener noreferrer">02. 3분 진료 수첩 무료로 쓰기 ↗</a>
+      <a class="btn btn-outline" href="#ch1">1화 바로 읽기 ↓</a>
+    </div>
+  </section>
+
+  <div class="reader-controls">
+    <span>글자 크기 (기기 내부 저장)</span>
+    <div class="font-btns" role="group" aria-label="글자 크기 조절">
+      <button type="button" data-size="15">작게</button>
+      <button type="button" data-size="17" class="active">보통</button>
+      <button type="button" data-size="19">크게</button>
+    </div>
+  </div>
+
+  <main>
+<article class="chapter" id="ch1">
+  <header class="chapter-head"><span class="ch-tag">무료 맛보기 · 1 / 3화</span><h2>1화. 첫차와 파란 파일철</h2></header>
+  <figure class="ch-figure"><img src="assets/01-dawn-train.jpg" alt="새벽 첫차 대합실과 파란 파일철" loading="lazy"></figure>
+  <div class="chapter-body">
+    <p>새벽 네 시 사십 분, 대합실 자판기에서 뽑은 율무차는 늘 종이컵 바닥에 가루가 남았다. 서연은 나무 막대도 없이 컵을 한 번 흔들어 마시고, 개찰구 앞 의자에 앉은 사람들을 둘러보았다.</p>
+    <p>이 시간대 상행선 첫차를 기다리는 얼굴은 대개 비슷했다. 출장 가방을 끈 젊은 회사원 셋을 빼면, 나머지는 죄다 무릎 위에 두툼한 서류 봉투나 파란 지퍼 파일철을 얹고 있었다. 어떤 할머니는 발목까지 내려오는 패딩 위로 목도리를 두 번 감고 있었고, 그 옆의 중년 남자는 비닐봉지에 싼 반찬통을 양발 사이에 끼운 채 꾸벅꾸벅 졸았다. 누구도 어디 가느냐고 묻지 않았다. 수서역에 내리면 어차피 같은 병원 셔틀버스 줄에 나란히 서게 될 사람들이었다.</p>
+    <p>지난 오 년 동안, 매달 셋째 주 화요일이면 서연은 아버지를 이 개찰구 앞까지 데려다주었다.</p>
+    <p>“너 연차 쓰지 마라. 서울 바닥은 나 혼자 다닐 줄 안다.”</p>
+    <p>아버지는 늘 표를 받아 들자마자 서연의 등을 떠밀었다. 지방 대학병원에서 서울 큰 병원 소견서를 처음 끊어 주던 해부터였다. 서연이 예매 앱으로 좌석을 잡고, 진료의뢰서와 CT가 담긴 CD를 파란 파일철에 챙겨 넣어 주면, 아버지는 새벽 다섯 시 십 분 첫차를 타고 올라가 오후 두 시 반 외래를 보고 밤 열 시가 넘어 내려왔다. 의사와 마주 앉는 시간은 길어야 삼 분이라고 했다. 삼 분을 듣자고 왕복 여섯 시간, 대기 네 시간을 길바닥에 깔고 다니는 셈이었다.</p>
+    <p>서연은 오늘 처음으로 아버지 없이 그 첫차에 올랐다. 새벽 한 시에 걸려 온 병원 전화 때문이었다.</p>
+    <p>수서역에 내리니 겨울 해가 막 빌딩 사이로 걸려 있었다. 택시를 타고 일원동 병원 본관 앞에 닿은 건 여덟 시 십오 분이었다. 이른 시간인데도 일 층 채혈실 앞은 이미 장날 같았다. 접수 번호표 기계 옆으로 지방 번호판을 단 승합차에서 내린 듯한 노인들이 줄을 서 있었고, 전광판 숫자는 벌써 삼백 번대를 넘어가고 있었다. 벽에 기댄 접이식 의자 옆에서는 어떤 노인이 보온병 뚜껑에 누룽지 물을 따라 식히고 있었다.</p>
+    <p>서연은 엘리베이터를 타고 삼 층 외과계 중환자실로 올라갔다.</p>
+    <p>보호자 대기실의 형광등은 유난히 푸르스름했다. 긴 의자 끝에 큰오빠 태훈이 앉아 있었다. 다림질 자국이 선명한 회색 코트에, 구겨짐 없는 흰 셔츠 차림이었다. 태훈은 서연을 보더니 들고 있던 종이컵 두 개 중 하나를 내밀었다.</p>
+    <p>“왔냐. 새벽 차라 힘들었겠네.” “언제 왔어?” “일곱 시 반쯤. 이쪽 길은 아침에도 차가 밀리더라.”</p>
+    <p>태훈의 집은 병원에서 택시로 십오 분 거리였다. 오 년 동안 아버지가 매달 이 병원까지 올라올 때마다 회의가 겹쳤고, 애 학원 픽업이 있다고 했다. 서연은 커피를 받아 들기만 하고 뚜껑을 열지 않았다.</p>
+    <p>“선생님은 뭐래?” “당장 수술은 어렵대. 혈압 안정되는 거 보고 정오 면회 때 다시 얘기하자고. 응급실에서 챙겨 준 짐 저기 있어.”</p>
+    <p>태훈이 턱짓으로 의자 옆을 가리켰다. 맑은 비닐봉투 안에 아버지의 낡은 남색 점퍼와 운동화, 그리고 서연이 매달 챙겨 주던 그 파란 지퍼 파일철이 들어 있었다.</p>
+    <p>서연은 봉투에서 파일철을 꺼내 무릎 위에 올렸다. 지퍼를 열자 익숙한 것들이 먼저 나왔다. 고향 병원 진료의뢰서, 날짜순으로 꽂힌 처방전, 모서리가 닳은 CT CD 케이스. 그런데 맨 뒤 칸이 평소보다 두툼했다. 서연이 손가락을 넣어 들추자 약국 영수증들과는 색깔이 다른, 누런 갱지 영수증 몇 장이 삐죽 얼굴을 내밀었다.</p>
+    <p>그때 서연의 휴대폰이 울렸다. 원무과 입원 수속 창구에서 온 호출 문자였다.</p>
+    <p>“수속하고 올게. 도윤이는?” “점심때 맞춰 온대. 고속버스 탔다더라.”</p>
+    <p>서연은 파일철을 의자 위에 그대로 두고 일어섰다. 일 층 원무과에서 입원 서약서에 서명하고 산정특례 기간을 확인하는 데 십 분이 채 안 걸렸다.</p>
+    <p>다시 삼 층으로 올라와 중환자실 대기실 앞 복도를 꺾었을 때, 서연은 걸음을 멈췄다.</p>
+    <p>유리문 너머로 태훈의 뒷모습이 보였다. 태훈은 서연이 두고 간 파란 파일철을 무릎에 펼쳐 놓고 있었다. 종이를 넘기는 손길이 빠르지는 않았다. 잠시 멈칫하더니, 파일철 뒤쪽에서 누런 영수증 한 장을 빼내 네 번 접었다. 그리고 주위를 한 번 훑어본 뒤 회색 코트 안주머니 깊숙이 밀어 넣었다. 파일철 지퍼가 도로 닫혔다.</p>
+    <p>서연은 유리문 앞에서 삼 초쯤 서 있다가 손잡이를 밀었다. 문 닫히는 소리에 태훈이 고개를 돌렸다.</p>
+    <p>“금방 끝났네?” “응. 특례 기간 아직 남아 있대.”</p>
+    <p>서연은 아무 일도 없었다는 듯 제자리에 앉아 파일철을 다시 무릎 위로 가져왔다. 태훈은 시계를 한 번 들여다보더니 자리에서 일어났다.</p>
+    <p>“나 오전에 빠질 수 없는 보고가 하나 있어서. 회사 잠깐 들렀다가 열두 시 면회 맞춰 올게. 밥 챙겨 먹고 있어.”</p>
+    <p>코트 자락이 유리문 밖으로 사라지자, 대기실엔 저쪽 구석 정수기에서 물 끓는 소리만 남았다.</p>
+    <p>서연은 파일철 지퍼를 다시 열었다. 맨 뒤 칸에 아까 보았던 누런 영수증은 없었다. 대신 비닐 포켓 구석에 손톱만 한 은색 열쇠 하나가 묵직하게 가라앉아 있었고, 그 옆에 볼펜으로 휘갈겨 쓴 쪽지가 접혀 있었다.</p>
+    <blockquote class="note-card">일원동 614-12 반지하 102호. 월세 매달 25일. 보증금 삼백.</blockquote>
+    <p>병원이 있는 동네였다. 서연은 쪽지를 손에 쥔 채 한동안 움직이지 못했다. 아버지는 삼 분짜리 외래를 보러 한 달에 한 번 서울에 왔다. 밤 열 시면 늘 고향 집 대문을 열고 들어왔다. 그런 사람이 왜 병원 코앞에 월세방을 얻어 두었는지, 그리고 왜 큰오빠는 그 영수증을 찢지도 않고 제 주머니에 넣었는지 알 수 없었다.</p>
+    <p>그때 비닐봉투 안에서 짧은 진동이 울렸다.</p>
+    <p>서연이 손을 넣어 아버지의 구형 스마트폰을 꺼냈다. 화면 보호 필름 모서리가 하얗게 들뜬 액정 위로, 저장되지 않은 번호에서 온 문자 한 통이 떠 있었다.</p>
+    <blockquote class="note-card">박 사장님, 내일 새벽 다섯 시 이십 분 차로 순천에서 올라갑니다. 방 열쇠 화분 밑에 그대로 두셨죠?</blockquote>
+    <p>서연은 엄지손가락으로 파일철 속 차가운 열쇠를 꾹 눌렀다.</p>
+  </div>
+</article>
+<article class="chapter" id="ch2">
+  <header class="chapter-head"><span class="ch-tag">무료 맛보기 · 2 / 3화</span><h2>2화. 반지하 102호의 보온병</h2></header>
+  <figure class="ch-figure"><img src="assets/02-basement-102.jpg" alt="반지하 102호 환자방의 보온병" loading="lazy"></figure>
+  <div class="chapter-body">
+    <p>병원 본관 정문을 나서자 횡단보도 건너편으로 간판들이 빽빽하게 줄지어 서 있었다. 일 층에는 의료기기상과 항암 가발 전문점, 전복죽 집, 이십사 시간 코인 빨래방이 붙어 있었고, 그 뒤쪽 다세대 빌라 골목으로 접어들자 전봇대와 담벼락마다 코팅된 종이가 테이프로 덕지덕지 붙어 있었다.</p>
+    <blockquote class="note-card">환자방 단기 임대 · 1일 3만 원 · 취사 가능 · 병원 도보 7분</blockquote>
+    <p>비슷한 문구들이 골목 끝까지 이어졌다. 빨래방 유리창 너머로 회색 트레이닝복을 입은 중년 여자가 건조기 돌아가는 걸 멍하니 들여다보고 있었고, 그 옆 좁은 계단에서는 바퀴가 덜덜거리는 기내용 캐리어를 끌고 내려오는 노인이 숨을 고르고 있었다. 서연은 오 년 동안 아버지가 매달 이 병원 앞에서 어떻게 여섯 시간을 보냈는지 한 번도 물어본 적이 없었다. 병원 의자에 앉아 있겠거니 했다.</p>
+    <p>일원동 614-12는 골목 안쪽 붉은 벽돌 빌라였다. 반지하로 내려가는 시멘트 계단은 햇빛이 들지 않아 끝자락에 전날 녹다 만 얼음이 얇게 남아 있었다.</p>
+    <p>102호 현관문 옆에 금이 간 갈색 플라스틱 화분이 하나 놓여 있었다. 화분 속 고무나무 잎은 먼지가 앉아 있었지만, 흙은 아직 거무스름하게 젖어 있었다. 서연은 쪼그려 앉아 화분 밑바닥을 슬쩍 들어 보았다. 시멘트 바닥엔 흙가루만 묻어 있을 뿐 열쇠는 없었다. 당연했다. 열쇠는 지금 서연의 외투 주머니 속에 있었다.</p>
+    <p>열쇠를 꽂아 돌리자 낡은 보조키가 뻑뻑하게 걸렸다 풀렸다.</p>
+    <p>문을 열자 장판 가장자리가 들뜬 자리에 물기가 희미하게 남아 있었다. 불을 켜니 여섯 평 남짓한 원룸이 한눈에 들어왔다. 침대는 없었다. 대신 벽 한쪽에 얇은 삼단 접이식 매트리스가 세 개 포개져 세워져 있었고, 그 옆에 베개 네 개가 비닐 커버를 씌운 채 쌓여 있었다.</p>
+    <p>싱크대 위에는 크기와 색이 제각각인 스테인리스 보온병 네 개가 뚜껑을 열어 둔 채 엎어져 말라 가고 있었다. 전기밥솥 안은 비어 있었고, 작은 냉장고 문에는 자석으로 고정한 A4 용지 두 장이 붙어 있었다.</p>
+    <p>서연이 다가갔다. 한 장은 병원 셔틀버스 시간표와 일 층 채혈실 번호표 뽑는 위치, 원무과 산정특례 창구 번호를 굵은 사인펜으로 적어 코팅한 안내문이었다. 그 밑에 매직으로 덧쓴 줄이 있었다.</p>
+    <blockquote class="note-card">퇴실 시 쌀통 확인. 다음 사람 올 때 문 밑 외풍 수건 깔아 둘 것.</blockquote>
+    <p>아버지 글씨였다. 획 끝이 조금씩 아래로 처지는, 서연이 어릴 적 통신표 확인란에서 매 학기 보던 그 글씨였다.</p>
+    <p>밤 열 시가 넘어 대문을 열고 들어오던 아버지는 늘 “기차에서 잤다”며 씻고 바로 누웠다. 연차를 내고 따라가겠다는 서연의 손을 뿌리치면서까지 혼자 올라와, 이 좁은 반지하 방에 매트리스를 세 개나 펴 두고 있었다.</p>
+    <p>창가 밑 낮은 밥상 서랍을 열자 낡은 회색 대학노트가 한 권 나왔다. 첫 장을 넘기자 3년 전 날짜부터 빽빽하게 적힌 표가 나타났다.</p>
+    <blockquote class="note-card">11/14 순천 김옥자 여사(혈액종양) 2박 · 2만` `11/19 진주 이병철 씨(위외과) 1박 · 무` `11/25 월세 450,000 (출금)` `12/03 정읍 박 씨 보호자 3박 · 쌀 5kg 두고 감</blockquote>
+    <p>서연이 두 번째 장을 넘기려는 순간, 현관 밖 시멘트 계단에서 구두 굽 소리가 내려왔다.</p>
+    <p>열려 있던 문틈으로 회색 코트 자락이 먼저 밀려 들어왔다.</p>
+    <p>“아, 문이 열려 있네.”</p>
+    <p>태훈이었다. 회사에 빠질 수 없는 보고가 있다며 중환자실을 나간 지 한 시간 만이었다. 태훈의 왼손에는 아까 파란 파일철에서 접어 넣었던 누런 영수증이 펴진 채 들려 있었다.</p>
+    <p>태훈이 문턱에 서서 서연을 보고, 그다음엔 벽에 기댄 삼단 매트리스와 싱크대 위 보온병 네 개를 천천히 훑었다. 눈썹이 한쪽으로 찌푸려졌다.</p>
+    <p>“너 여기 주소 어떻게 알았어? 영수증엔 내가...”</p>
+    <p>태훈이 말끝을 흐리더니 영수증을 구겨 코트 주머니에 도로 찔러 넣었다.</p>
+    <p>“회사 보고는 금방 끝났나 봐.”</p>
+    <p>서연이 노트를 덮어 밥상 위에 올려놓았다.</p>
+    <p>“지나는 길에 들렀어. 집주인한테 전화했더니 보증금이 삼백이라잖아. 난 또 아버지가 서울에 전세라도 하나 해 둔 줄 알고, 혹시 병원비 급하면 빼야 되니까 확인하러 온 거지.”</p>
+    <p>“병원비 걱정은 아까 원무과에서 특례 확인했을 때 했어야지.”</p>
+    <p>“야, 너는 말끝마다 꼭 그렇게 비꼬냐? 네가 오 년 내내 모시고 다녔으면 이런 방 있는 거 정돈 알았어야 하는 거 아냐? 난 또 서울에 딴살림이라도 차린 줄 알았더니, 이게 뭐야. 여인숙이야?”</p>
+    <p>태훈이 구두를 신은 채 문턱 안쪽 장판에 한 발을 딛고 싱크대 쪽을 기웃거렸다. 서연이 막 입을 열려는 순간, 반지하 좁은 창문 너머 보도블록 위로 흰 운동화 한 켤레가 멈춰 섰다.</p>
+    <p>곧바로 계단을 내려오는 발소리가 들리더니, 누군가 열려 있는 문을 엉덩이로 밀며 들어왔다.</p>
+    <p>막내 도윤이었다. 오른손에는 동네 마트 비닐에 담긴 사 킬로그램짜리 쌀 포대를, 왼손에는 컵라면 묶음과 곽티슈를 들고 있었다. 도윤은 문턱에 선 태훈의 구두를 한 번 내려다보고, 밥상 옆에 앉은 서연을 보더니 숨을 후 내쉬었다.</p>
+    <p>“어, 형이랑 누나 벌써 찾았네. 형, 신발 좀 벗고 들어가. 여기 어제 락스 칠해 놓은 데야.”</p>
+    <p>도윤이 태훈의 어깨를 슬쩍 비켜 지나가며 능숙하게 현관에서 운동화를 벗었다. 싱크대 밑 쌀통 뚜껑을 열어 쌀을 붓는 손길이 서연보다도 익숙했다.</p>
+    <p>“너 여기 알고 있었어?”</p>
+    <p>서연이 묻자 도윤은 빈 쌀 포대를 네모나게 접어 쓰레기봉투에 꽂으며 고개를 끄덕였다.</p>
+    <p>“작년 가을부터. 아버지 무릎 안 좋아지시고 나서 장 보는 거랑 빨래방 돌리는 거 내가 가끔 와서 했어.”</p>
+    <p>“미쳤구나, 둘이서.” 태훈이 현관 벽에 등을 기대며 헛웃음을 쳤다. “아니, 남의 집 환자들을 왜 아버지 돈으로 먹이고 재워? 당장 집주인한테 방 뺀다고 말해. 보증금 삼백이라도 건져야 중환자실 간병비라도 보탤 거 아냐.”</p>
+    <p>도윤이 쌀통 뚜껑을 닫고 일어서며 태훈을 쳐다보았다.</p>
+    <p>“형, 보증금 못 빼.”</p>
+    <p>“왜 못 빼? 계약서 아버지 명의라며.”</p>
+    <p>“월세가 두 달 밀렸어. 거기다 지난달에 정읍 아저씨 퇴원 수속비 모자란다고 아버지가 집주인한테 보증금에서 백만 원 먼저 당겨 썼거든.”</p>
+    <p>방 안이 조용해졌다. 냉장고 모터가 낮게 윙 소리를 내며 돌았다.</p>
+    <p>도윤이 서연의 외투 주머니 쪽을 턱으로 가리켰다.</p>
+    <p>“누나, 아버지 파일철에 있던 열쇠 갖고 있지? 그거 오늘 밤에 화분 밑에 도로 넣어 놔야 돼. 내일 새벽 다섯 시 이십 분 차로 순천 할머니 올라오시는데, 아까 전화해 보니까 이미 표 끊고 짐 다 싸 놓으셨대.”</p>
+  </div>
+</article>
+<article class="chapter" id="ch3">
+  <header class="chapter-head"><span class="ch-tag">무료 맛보기 · 3 / 3화</span><h2>3화. 채혈 번호 312번</h2></header>
+  <figure class="ch-figure"><img src="assets/03-corridor-bench.jpg" alt="병원 복도 벤치와 채혈 번호표" loading="lazy"></figure>
+  <div class="chapter-body">
+    <p>서연은 끝내 화분 밑에 열쇠를 넣어 두지 않았다. 대신 다음 날 아침 일곱 시 사십 분, 일원동 반지하 102호 문을 직접 열고 들어가 보일러 온도를 높이고 현관문 틈에 젖은 수건을 길게 접어 끼워 두었다. 도윤은 새벽에 중환자실 대기실로 교대하러 갔고, 태훈에게서는 어젯밤 이후 연락이 없었다.</p>
+    <p>여덟 시 이십오 분쯤 시멘트 계단 위에서 바퀴 끌리는 소리가 났다.</p>
+    <p>현관문을 열자 키가 자그마한 할머니가 회색 패딩 점퍼를 목 끝까지 여민 채 서 있었다. 한 손엔 손잡이가 헐거운 천 캐리어를, 다른 한 손엔 체크무늬 장바구니와 파란 지퍼 파일철을 안고 있었다. 아버지 것과 같은 문구점 제품이었다.</p>
+    <p>“박 사장님 따님이시구먼. 어제 도윤 총각한테 전화 받았소. 아이고, 그 양반이 왜 갑자기 쓰러져 갖고...”</p>
+    <p>김옥자 여사는 신발도 벗기 전에 서연의 팔부터 잡았다. 손등이 차가웠다. 서연이 장바구니를 받아 들자 팔이 아래로 묵직하게 처졌다. 비닐 틈으로 갓김치와 삶은 고구마 냄새가 올라왔다.</p>
+    <p>“잠깐 앉아 계시죠. 물 끓여 놓았어요.” “아니, 짐만 놓고 바로 가야 써. 아홉 시 전에 채혈을 해야 두 시 진료에 결과가 뜬다고 했는디.”</p>
+    <p>김 여사가 손목시계를 들여다보며 허리를 굽혀 신발 끈을 다시 묶었다. 서연은 외투를 벗지 않은 채 현관 불을 껐다.</p>
+    <p>“제가 같이 가 드릴게요.”</p>
+    <p>병원 본관 일 층 채혈실은 어제보다 더 붐볐다. 접수 기계에 바코드를 찍으니 대기 번호 312번이 찍힌 얇은 종이가 밀려 나왔다. 전광판은 189번에서 한참째 움직이지 않았다. 대기 의자는 빈자리가 없어 기둥 옆마다 사람들이 패딩을 팔에 걸친 채 줄줄이 서 있었다.</p>
+    <p>김 여사가 가방에서 네모나게 접은 신문지를 꺼내 벽 밑 난간에 깔려 했다. 서연이 먼저 빈자리 끝에 앉아 있던 보호자 옆 좁은 모서리에 목도리를 접어 놓고 김 여사를 앉혔다.</p>
+    <p>“따님은 안 바쁘시우? 아버지도 누워 계신디.” “정오 면회 전까지는 중환자실 못 들어가요. 어차피 기다리는 시간이에요.”</p>
+    <p>전광판 숫자가 하나 올라갈 때마다 여기저기서 기침 소리와 플라스틱 물병 찌그러지는 소리가 났다. 김 여사는 무릎 위의 파란 파일철 모서리를 손바닥으로 천천히 쓸었다.</p>
+    <p>“순천서도 피검사는 다 하는디, 거기 선생이 큰 병원 소견서 갖고 계속 다니래. 가도 여기 교수님 얼굴은 두 마디 하면 끝인디, 그래도 안 올라오면 밤에 괜히 잠이 안 와서.”</p>
+    <p>“아버지가 이 방 내주시기 전엔 어디서 주무셨어요?”</p>
+    <p>“전날 밤에 올라와서 수서역 찜질방에서 자거나, 돈 아까울 땐 아예 병원 지하 편의점 앞 의자에서 새우잠 잤지. 새벽 세 시에 경비 아저씨가 깨우면 화장실 갔다 와서 또 앉고. 작년 겨울에 내가 거기 쪼그리고 앉아 있는 걸 박 사장님이 보더니, 다음 달에 오니까 말도 없이 열쇠를 쥐여 주더라고.”</p>
+    <p>전광판이 240번을 넘겼을 때 채혈실 쪽에서 바퀴 달린 링거대를 밀고 나오는 환자와 접수 줄이 엉켰다. 간호사가 마이크에 대고 번호를 불렀지만 스피커가 웅웅 울려 끝자리가 잘 들리지 않았다. 옆 의자 노인이 두 번이나 잘못 일어섰다가 도로 주저앉았다.</p>
+    <p>312번이 뜬 건 한 시간 십 분 만이었다. 팔 안쪽에 둥근 반창고를 붙이고 나오니 열 시가 넘어 있었다.</p>
+    <p>진료까지는 네 시간이 비었다. 서연이 일 층 죽집을 가리키자 김 여사가 손을 저었다.</p>
+    <p>“아이고, 만 오천 원짜리 죽을 뭐 하러 먹어. 항암약 먹은 뒤로 기름진 건 속이 울렁거려서 못 넘겨. 저기 벤치에 앉아서 고구마나 하나 까먹세.”</p>
+    <p>본관 뒤편 유리 통로 벤치에 나란히 앉아 김 여사가 보온병 뚜껑에 숭늉을 따랐다. 고구마 껍질을 벗기는 손가락 마디가 굵고 붉었다. 서연은 미지근한 고구마 반쪽을 받아 천천히 씹었다. 통로 건너편으로 병원 셔틀버스가 지방에서 올라온 사람들을 또 한 무더기 내려놓고 돌아 나갔다. 아버지도 혼자 올라올 때마다 이 통로 어딘가에서 이렇게 네 시간을 넘겼을 것이다.</p>
+    <p>열한 시 사십 분에 서연은 김 여사를 벤치에 두고 삼 층 중환자실로 잠깐 올라갔다. 정오 면회는 어제와 다를 게 없었다. 아버지는 여전히 눈을 감고 있었고, 도윤만 보호자 가운을 걸친 채 서 있었다. 태훈에게서는 면회 시작 십 분 전에 짧은 문자가 왔다. <span class="inline-note">점심 약속 못 뺐어. 저녁 면회 때 갈게.</span></p>
+    <p>오후 두 시 십오 분, 혈액종양내과 대기실 전광판에 김옥자라는 이름이 떴다.</p>
+    <p>서연이 보호자로 따라 들어갔다. 진료실 안쪽에는 모니터 두 대가 나란히 켜져 있었다. 흰 가운을 입은 교수는 김 여사가 의자에 채 앉기도 전에 마우스 휠을 내렸다.</p>
+    <p>“네, 김옥자 님. 오늘 채혈 결과 보니까 백혈구 수치는 저번이랑 비슷하네요. 크게 나빠진 건 없고, 드시던 약 그대로 유지하겠습니다. 석 달 뒤에 다시 오세요. 특별히 불편하신 데 있으세요?”</p>
+    <p>김 여사가 무릎을 모으며 입을 열었다.</p>
+    <p>“저, 교수님, 요즘 밤에 양쪽 다리가 좀 저려서 잠을...”</p>
+    <p>마우스가 다음 환자 차트를 클릭하는 짧은 소리가 났다. 교수가 처방전 출력 버튼을 누르며 고개를 잠깐 들었다.</p>
+    <p>“그건 약 부작용으로 흔한 거니까 너무 걱정 마시고요. 수납하시고 다음 예약 잡으시면 됩니다. 수고하셨어요.”</p>
+    <p>간호사가 안쪽에서 문을 잡아 주었다. 복도로 밀려 나와 서연이 휴대폰 시계를 확인했다. 두 시 십팔 분. 이 분 오십 초였다.</p>
+    <p>수납 창구에서 영수증과 석 달 뒤 예약증을 받아 든 김 여사는 오히려 얼굴이 환해졌다.</p>
+    <p>“아이고, 괜찮대. 이만하면 됐지. 네 시 차 타고 내려가면 저녁엔 순천 닿겠네.”</p>
+    <p>102호로 돌아와 캐리어를 챙기던 김 여사가 현관 앞에서 걸음을 멈췄다. 그리곤 체크무늬 장바구니 안쪽 지퍼를 열어 누런 각대봉투 하나를 꺼냈다. 모서리가 접혀 있었지만 풀칠은 뜯기지 않은 상태였다.</p>
+    <p>“따님, 이건 내가 받아 온 건데 이제 따님이 갖고 있어야 맞을 것 같소. 지난달에 내가 여기 이틀 묵고 내려갈 때 박 사장님이 맡겨 놓으신 거요. 도윤 총각한테도 말하지 말라 하시더라고.”</p>
+    <p>서연이 봉투를 받아 들었다. 겉면 가운데에 아버지 글씨로 한 줄이 적혀 있었다.</p>
+    <blockquote class="note-card">혹시 나 잘못되면 서연이한테 줄 것.</blockquote>
+    <p>김 여사를 택시 승강장까지 배웅해 보내고, 서연은 다시 102호 방바닥에 주저앉아 봉투를 뜯었다.</p>
+    <p>안에는 종이 세 장이 들어 있었다.</p>
+    <p>맨 위 두 장은 오 년 전 고향 지방 대학병원에서 찍은 최초 CT 판독지 사본과, 병원 측과 주고받은 의료분쟁 합의서였다. 초기 병변을 단순 염증으로 놓쳐 수술 시기를 넘긴 데 대한 조정 합의금, 삼천만 원. 아버지가 일 년 넘게 혼자 그 병원을 드나들며 받아 낸 돈이었다. 서연도, 도윤도 전혀 모르던 일이었다.</p>
+    <p>서연이 맨 뒷장을 넘겼다. 아까 보았던 회색 대학노트에서 찢어 낸 듯한 줄노트 한 장이었다. 합의금 삼천만 원이 어디로 갔는지 날짜순으로 적혀 있었다.</p>
+    <blockquote class="note-card">일원동 102호 보증금 · 300만` `순천/진주/정읍 환자방 비품·월세 예치 · 1,100만` `김 여사 외 4인 급전 대납 · 400만</blockquote>
+    <p>그리고 맨 아래 줄. 잉크 색이 다른 검은 볼펜으로 따로 적힌 마지막 한 줄이 있었다.</p>
+    <blockquote class="note-card">8월 14일 · 태훈 급전 이체 1,200만 (11월 반환 예정, 미반환)</blockquote>
+    <p>서연은 그 줄을 두 번 읽었다.</p>
+    <p>월세가 두 달 밀린 것도, 아버지가 정읍 아저씨 퇴원비 때문에 보증금에서 백만 원을 당겨 쓴 것도 전부 11월이 지나서부터였다.</p>
+    <p>서연은 줄노트를 각대봉투에 도로 밀어 넣어 가방에 챙겼다.</p>
+    <p>휴대폰 시계가 네 시 십 분을 가리키고 있었다. 저녁 중환자실 면회까지 한 시간 오십 분 남았다. 서연은 방 불을 끄고 나와 현관문을 잠근 뒤, 열쇠를 손에 쥔 채 태훈의 번호를 눌렀다.</p>
+  </div>
+</article>
+
+    <section class="continue-box" aria-labelledby="continue-title">
+      <span class="eyebrow">무료 맛보기(1~3화) 종료</span>
+      <h2 id="continue-title">4화~25화 완결편은 단행본에서 이어 읽으실 수 있습니다</h2>
+      <p>『3분 진료, 왕복 여섯 시간』 완결판에는 1~25화 전편과 삽화가 수록되어 있습니다. 병원 방문 전 질문과 처방을 정리할 수 있는 ‘02. 3분 진료 수첩’ 무료 웹앱도 함께 활용해 보세요.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://junggakahn.gumroad.com/l/hangyeol-3min-consultation-kr" target="_blank" rel="noopener noreferrer">『3분 진료, 왕복 여섯 시간』 완결판 ($9) ↗</a>
+        <a class="btn btn-secondary" href="https://junggakahn-arch.github.io/zero-cost-miniapps/02-clinic-3min-notebook.html" target="_blank" rel="noopener noreferrer">02. 3분 진료 수첩 열기 ↗</a>
+        <a class="btn btn-secondary" href="index.html">한결 허브로 돌아가기</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>© 2026 한결(Hangyeol) · 본 작품의 등장인물과 사건은 창작된 가상의 이야기입니다.</p>
+    <p>AI 도구와 협업하여 제작되었습니다.</p>
+  </footer>
+
+  <script>
+    (function () {
+      var KEY = 'hangyeol_preview_fontsize';
+      var btns = document.querySelectorAll('.font-btns button');
+      function applySize(sz) {
+        document.documentElement.style.setProperty('--font-size', sz + 'px');
+        btns.forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-size') === String(sz));
+        });
+      }
+      try {
+        var saved = localStorage.getItem(KEY);
+        if (saved === '15' || saved === '17' || saved === '19') applySize(saved);
+      } catch (e) {}
+      btns.forEach(function (b) {
+        b.addEventListener('click', function () {
+          var sz = b.getAttribute('data-size');
+          applySize(sz);
+          try { localStorage.setItem(KEY, sz); } catch (e) {}
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

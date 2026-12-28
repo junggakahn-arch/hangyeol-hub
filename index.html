@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf7f2">
+  <meta name="description" content="한결 작품 무료 체험 허브 — 『3분 진료, 왕복 여섯 시간』 1~3화 무료 맛보기와 작품 동반 생활 미니앱 3종.">
+  <title>한결 — 작품 무료 체험 · 동반 미니앱 허브</title>
+  <style>
+    :root {
+      --bg: #faf7f2;
+      --paper: #ffffff;
+      --ink: #1e242b;
+      --muted: #5a6672;
+      --line: #e6dfd4;
+      --blue: #234e70;
+      --blue-deep: #183852;
+      --blue-soft: #eef4f9;
+      --warm: #9a4b2c;
+      --warm-soft: #fdf3ee;
+      --radius: 20px;
+      --shadow: 0 12px 34px rgba(30, 36, 43, .06);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 85% 0%, rgba(35, 78, 112, .08), transparent 36rem),
+        radial-gradient(ellipse at 10% 30%, rgba(154, 75, 44, .06), transparent 30rem),
+        var(--bg);
+      color: var(--ink);
+      font-family: "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; }
+    .wrap { width: min(1040px, calc(100% - 36px)); margin-inline: auto; }
+    .topbar {
+      border-bottom: 1px solid var(--line);
+      background: rgba(250, 247, 242, .9);
+      backdrop-filter: blur(8px);
+      position: sticky; top: 0; z-index: 20;
+    }
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; padding: 15px 0; flex-wrap: wrap;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      text-decoration: none; font-weight: 800; letter-spacing: -.02em;
+    }
+    .brand-mark {
+      display: grid; place-items: center; width: 34px; height: 34px;
+      border-radius: 10px; background: var(--blue); color: #fff;
+      font-family: "Noto Serif KR", Georgia, serif; font-size: 16px;
+    }
+    .brand small { display: block; color: var(--muted); font-size: 11px; font-weight: 500; }
+    .nav-links { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .nav-links a { font-size: 13px; font-weight: 700; text-decoration: none; color: var(--muted); }
+    .nav-links a:hover { color: var(--blue); }
+    .nav-cta {
+      padding: 8px 14px; border-radius: 10px;
+      background: var(--blue); color: #fff !important; font-size: 12.5px !important;
+    }
+    .nav-cta:hover { background: var(--blue-deep); }
+    .hero { padding: 62px 0 42px; text-align: center; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 13px; border-radius: 999px;
+      background: var(--blue-soft); color: var(--blue);
+      font-size: 12px; font-weight: 800; letter-spacing: .03em;
+    }
+    h1 {
+      margin: 18px auto 14px; max-width: 760px;
+      font-family: "Noto Serif KR", "Batang", Georgia, serif;
+      font-size: clamp(30px, 5.5vw, 50px); line-height: 1.2; letter-spacing: -.035em;
+      word-break: keep-all;
+    }
+    .hero-copy {
+      max-width: 620px; margin: 0 auto; color: var(--muted);
+      font-size: clamp(15px, 2vw, 17px); word-break: keep-all;
+    }
+    .hero-actions {
+      display: flex; justify-content: center; flex-wrap: wrap; gap: 11px; margin-top: 26px;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 46px; padding: 0 20px; border-radius: 12px;
+      font-size: 14px; font-weight: 700; text-decoration: none;
+      border: 1px solid transparent; transition: transform .16s ease, background .16s ease;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary { background: var(--blue); color: #fff; box-shadow: 0 8px 22px rgba(35, 78, 112, .2); }
+    .btn-primary:hover { background: var(--blue-deep); }
+    .btn-warm { background: var(--warm-soft); color: var(--warm); border-color: rgba(154, 75, 44, .26); }
+    .btn-warm:hover { background: #f8e5db; }
+    .btn-quiet { background: var(--paper); color: var(--ink); border-color: var(--line); }
+    .btn-quiet:hover { border-color: var(--blue); color: var(--blue); }
+    .section { padding: 34px 0; }
+    .section-head { margin-bottom: 20px; }
+    .kicker { font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--warm); }
+    .section-head h2 {
+      margin: 6px 0 6px; font-size: clamp(22px, 3.6vw, 30px);
+      font-family: "Noto Serif KR", Georgia, serif; letter-spacing: -.03em;
+    }
+    .section-head p { margin: 0; color: var(--muted); font-size: 14.5px; }
+    .featured-card {
+      display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(240px, .75fr);
+      gap: 26px; align-items: center;
+      padding: clamp(24px, 4vw, 38px);
+      background: var(--paper); border: 1px solid var(--line);
+      border-radius: 24px; box-shadow: var(--shadow);
+    }
+    .featured-img {
+      width: 100%; border-radius: 16px; border: 1px solid var(--line); display: block;
+    }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 7px; margin: 14px 0 20px; }
+    .pill {
+      padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: #f4f0e8; color: #3d4854;
+    }
+    .featured-card h3 {
+      margin: 10px 0 8px; font-size: clamp(22px, 3.5vw, 30px);
+      font-family: "Noto Serif KR", Georgia, serif; line-height: 1.25;
+    }
+    .featured-card p { margin: 0 0 12px; color: var(--muted); font-size: 14.5px; word-break: keep-all; }
+    .grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;
+    }
+    .card {
+      display: flex; flex-direction: column;
+      padding: 24px; background: var(--paper);
+      border: 1px solid var(--line); border-radius: var(--radius);
+      box-shadow: 0 6px 20px rgba(30, 36, 43, .04);
+      transition: transform .18s ease, border-color .18s ease;
+    }
+    .card:hover { transform: translateY(-2px); border-color: rgba(35, 78, 112, .35); }
+    .card-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 14px;
+    }
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; background: var(--blue-soft); color: var(--blue);
+    }
+    .badge-warm { background: var(--warm-soft); color: var(--warm); }
+    .card h3 { margin: 0 0 6px; font-size: 19px; line-height: 1.35; letter-spacing: -.02em; word-break: keep-all; }
+    .card .sub { margin: 0 0 10px; font-size: 12.5px; font-weight: 700; color: var(--warm); }
+    .card p { margin: 0 0 18px; color: var(--muted); font-size: 14px; word-break: keep-all; }
+    .card-foot {
+      margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .card-meta { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .card-link {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 38px; padding: 0 14px; border-radius: 10px;
+      background: var(--blue); color: #fff; font-size: 13px; font-weight: 700;
+      text-decoration: none;
+    }
+    .card-link:hover { background: var(--blue-deep); }
+    .bottom-cta {
+      margin: 24px 0 46px;
+      padding: clamp(26px, 4vw, 40px);
+      border-radius: 24px;
+      background: linear-gradient(135deg, #1b3b55, #295476);
+      color: #fff;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 22px; flex-wrap: wrap;
+    }
+    .bottom-cta h2 {
+      margin: 0 0 6px; font-size: clamp(21px, 3.5vw, 27px);
+      font-family: "Noto Serif KR", Georgia, serif;
+    }
+    .bottom-cta p { margin: 0; color: rgba(255,255,255,.84); font-size: 14.5px; }
+    .bottom-cta .btn-primary { background: #fff; color: var(--blue-deep); }
+    .bottom-cta .btn-warm { background: rgba(255,255,255,.15); color: #fff; border-color: rgba(255,255,255,.32); }
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 24px 0 36px;
+      color: var(--muted); font-size: 12.5px;
+    }
+    .footer-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap;
+    }
+    @media (max-width: 780px) {
+      .featured-card { grid-template-columns: 1fr; }
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="nav wrap" aria-label="주요 메뉴">
+      <a class="brand" href="#top">
+        <span class="brand-mark">한</span>
+        <span>한결<small>소설 무료 맛보기 · 동반 미니앱</small></span>
+      </a>
+      <div class="nav-links">
+        <a href="#preview">신간 맛보기</a>
+        <a href="#apps">동반 미니앱</a>
+        <a href="https://junggakahn-arch.github.io/zero-cost-miniapps/02-clinic-3min-notebook.html" target="_blank" rel="noopener noreferrer">02 진료 수첩 ↗</a>
+        <a class="nav-cta" href="https://junggakahn.gumroad.com/l/hangyeol-3min-consultation-kr" target="_blank" rel="noopener noreferrer">완결판 구매 ($9) ↗</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="top" class="wrap">
+    <section class="hero">
+      <span class="eyebrow">한결 공식 무료 체험 허브</span>
+      <h1>이야기를 먼저 읽고,<br>일상의 도구를 바로 써 보세요</h1>
+      <p class="hero-copy">한결의 신간 장편소설 『3분 진료, 왕복 여섯 시간』 1~3화 무료 맛보기와 작품 속 생활 도구 3종을 로그인·결제·외부 전송 없이 브라우저에서 바로 체험할 수 있습니다.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="3min-preview.html">『3분 진료』 1~3화 무료 맛보기</a>
+        <a class="btn btn-warm" href="https://junggakahn.gumroad.com/l/hangyeol-3min-consultation-kr" target="_blank" rel="noopener noreferrer">『3분 진료』 완결판 구매 ($9) ↗</a>
+        <a class="btn btn-quiet" href="https://junggakahn-arch.github.io/zero-cost-miniapps/02-clinic-3min-notebook.html" target="_blank" rel="noopener noreferrer">02. 3분 진료 수첩 열기 ↗</a>
+      </div>
+    </section>
+
+    <section class="section" id="preview" aria-labelledby="preview-title">
+      <div class="section-head">
+        <div class="kicker">New Release · Free Preview</div>
+        <h2 id="preview-title">신간 『3분 진료, 왕복 여섯 시간』 무료 맛보기</h2>
+        <p>1화부터 3화까지 무료로 공개합니다. (4~25화 완결편은 단행본에서 확인하실 수 있습니다.)</p>
+      </div>
+      <article class="featured-card">
+        <div>
+          <span class="badge badge-warm">1~3화 무료 공개</span>
+          <h3>3분 진료, 왕복 여섯 시간</h3>
+          <p>새벽 네 시 사십 분 상행선 첫차, 파란 지퍼 파일철을 무릎에 올린 채 서울 대형병원으로 향하는 서연과 가족의 기록. 일원동 반지하 환자방 102호와 채혈 번호 312번으로 이어지는 초반 3화를 바로 읽어 보세요.</p>
+          <div class="pill-row">
+            <span class="pill">1화. 첫차와 파란 파일철</span>
+            <span class="pill">2화. 반지하 102호의 보온병</span>
+            <span class="pill">3화. 채혈 번호 312번</span>
+          </div>
+          <div class="hero-actions" style="justify-content:flex-start;margin-top:8px;">
+            <a class="btn btn-primary" href="3min-preview.html">1~3화 바로 읽기 →</a>
+            <a class="btn btn-warm" href="https://junggakahn.gumroad.com/l/hangyeol-3min-consultation-kr" target="_blank" rel="noopener noreferrer">완결판 ($9) 구매하기 ↗</a>
+          </div>
+        </div>
+        <div>
+          <img class="featured-img" src="assets/01-dawn-train.jpg" alt="『3분 진료, 왕복 여섯 시간』 1화 삽화 — 새벽 첫차 대합실" loading="lazy">
+        </div>
+      </article>
+    </section>
+
+    <section class="section" id="apps" aria-labelledby="apps-title">
+      <div class="section-head">
+        <div class="kicker">Companion Mini-Apps</div>
+        <h2 id="apps-title">한결 작품 동반 무료 미니앱</h2>
+        <p>모든 기록은 내 기기 브라우저(localStorage)에만 저장되며 외부 서버로 전송되지 않습니다.</p>
+      </div>
+      <div class="grid">
+        <article class="card">
+          <div class="card-top"><span class="badge">동반 미니앱 01</span><span class="card-meta">무료 · 설치 없음</span></div>
+          <h3>식탁 대화 카드 &amp; 저녁 메뉴 룰렛</h3>
+          <div class="sub">한결 작품 동반 웹앱</div>
+          <p>오늘 저녁 메뉴를 룰렛으로 가볍게 고르고, 식탁에 앉아 나눌 따뜻한 대화 카드를 한 장씩 뽑아 보세요.</p>
+          <div class="card-foot">
+            <span class="card-meta">오프라인 작동 · localStorage</span>
+            <a class="card-link" href="apps/%ED%95%9C%EA%B2%B0_%EC%8B%9D%ED%83%81%EB%8C%80%ED%99%94%EC%B9%B4%EB%93%9C_%EC%A0%80%EB%85%81%EB%A9%94%EB%89%B4%EB%A3%B0%EB%A0%9B_%EB%AF%B8%EB%8B%88%EC%95%B1_2026-12-28.html">바로 열기 →</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-top"><span class="badge">동반 미니앱 02</span><span class="card-meta">무료 · 설치 없음</span></div>
+          <h3>디지털 구독 자가진단기</h3>
+          <div class="sub">『죽은 사람의 구독료』 동반 웹앱</div>
+          <p>매달 빠져나가는 OTT·클라우드·멤버십 구독료를 한눈에 점검하고 불필요한 고정 지출을 정리해 보세요.</p>
+          <div class="card-foot">
+            <span class="card-meta">오프라인 작동 · localStorage</span>
+            <a class="card-link" href="apps/%ED%95%9C%EA%B2%B0_%EB%94%94%EC%A7%80%ED%84%B8%EA%B5%AC%EB%8F%85_%EC%9E%90%EA%B0%80%EC%A7%84%EB%8B%A8%EA%B8%B0_%EB%AF%B8%EB%8B%88%EC%95%B1_2026-12-28.html">바로 열기 →</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-top"><span class="badge">동반 미니앱 03</span><span class="card-meta">무료 · 설치 없음</span></div>
+          <h3>체온 세율 계산기</h3>
+          <div class="sub">『체온 세율』 동반 웹앱</div>
+          <p>작품 속 세계관을 바탕으로 오늘의 마음 온도와 일상의 과세 구간을 가볍게 체험해 보는 인터랙티브 고지서 도구입니다.</p>
+          <div class="card-foot">
+            <span class="card-meta">오프라인 작동 · localStorage</span>
+            <a class="card-link" href="apps/%ED%95%9C%EA%B2%B0_%EC%B2%B4%EC%98%A8%EC%84%B8%EC%9C%A8_%EA%B3%84%EC%82%B0%EA%B8%B0_%EB%AF%B8%EB%8B%88%EC%95%B1_2026-12-28.html">바로 열기 →</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-top"><span class="badge badge-warm">연계 생활 도구</span><span class="card-meta">0원 생활 미니앱 02</span></div>
+          <h3>3분 진료 수첩</h3>
+          <div class="sub">『3분 진료, 왕복 여섯 시간』 연계 도구</div>
+          <p>짧은 외래 진료 전 핵심 질문 3가지, 복용 약, 증상 메모를 미리 정리해 두는 참고용 진료 기록 수첩입니다.</p>
+          <div class="card-foot">
+            <span class="card-meta">외부 무료 웹앱 연결</span>
+            <a class="card-link" href="https://junggakahn-arch.github.io/zero-cost-miniapps/02-clinic-3min-notebook.html" target="_blank" rel="noopener noreferrer">진료 수첩 열기 ↗</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="bottom-cta" aria-labelledby="bottom-cta-title">
+      <div>
+        <h2 id="bottom-cta-title">『3분 진료, 왕복 여섯 시간』 완결판 만나보기</h2>
+        <p>1~3화 무료 맛보기에 이어 4~25화 전편을 단행본($9)으로 소장하실 수 있습니다.</p>
+      </div>
+      <div class="hero-actions" style="margin-top:0;">
+        <a class="btn btn-primary" href="https://junggakahn.gumroad.com/l/hangyeol-3min-consultation-kr" target="_blank" rel="noopener noreferrer">완결판 구매하기 ($9) ↗</a>
+        <a class="btn btn-warm" href="https://junggakahn-arch.github.io/zero-cost-miniapps/02-clinic-3min-notebook.html" target="_blank" rel="noopener noreferrer">02 진료 수첩 ↗</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-inner wrap">
+      <span>© 2026 한결(Hangyeol)</span>
+      <span>AI 도구와 협업하여 제작되었습니다.</span>
+    </div>
+  </footer>
+</body>
+</html>

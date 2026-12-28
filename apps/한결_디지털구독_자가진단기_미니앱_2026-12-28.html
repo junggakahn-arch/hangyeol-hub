@@ -1,0 +1,2177 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>디지털 구독·유예 자가진단기 — 한결</title>
+  <style>
+    :root {
+      --bg: #121210;
+      --bg-elevated: #191815;
+      --surface: #1e1d19;
+      --surface-2: #272520;
+      --surface-hover: #2d2a24;
+      --border: #333029;
+      --border-strong: #4a453c;
+      --text: #f3eee4;
+      --text-secondary: #c9c2b5;
+      --text-muted: #9a9386;
+      --text-faint: #6f695e;
+      --amber: #d69b48;
+      --amber-hover: #e2ad60;
+      --amber-soft: rgba(214, 155, 72, 0.14);
+      --amber-line: rgba(214, 155, 72, 0.36);
+      --terracotta: #cc6d5c;
+      --terracotta-soft: rgba(204, 109, 92, 0.14);
+      --terracotta-line: rgba(204, 109, 92, 0.38);
+      --sage: #80a388;
+      --sage-soft: rgba(128, 163, 136, 0.14);
+      --sage-line: rgba(128, 163, 136, 0.36);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --font-serif: "Iowan Old Style", "Noto Serif KR", "Batang", "Georgia", serif;
+      --font-sans: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Container */
+    .shell {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Header */
+    .site-header {
+      border-bottom: 1px solid var(--border);
+      padding: 28px 0 24px;
+      background-color: var(--bg);
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .brand-lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-secondary);
+      font-size: 13px;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-mark {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--amber);
+      letter-spacing: 0.06em;
+      padding: 2px 8px;
+      border: 1px solid var(--amber-line);
+      border-radius: var(--radius-sm);
+    }
+
+    .storage-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .save-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--sage);
+      flex-shrink: 0;
+    }
+
+    .header-main {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .header-title-group {
+      max-width: 680px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-family: var(--font-serif);
+      font-size: clamp(26px, 3.8vw, 38px);
+      font-weight: 600;
+      line-height: 1.24;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .header-desc {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border: 1px solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 500;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background-color: var(--surface-hover);
+      border-color: var(--text-faint);
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--amber);
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      background-color: var(--amber);
+      border-color: var(--amber);
+      color: #161410;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--amber-hover);
+      border-color: var(--amber-hover);
+    }
+
+    .btn-ghost {
+      background-color: transparent;
+      border-color: transparent;
+      color: var(--text-muted);
+      padding: 6px 10px;
+      font-size: 12.5px;
+    }
+
+    .btn-ghost:hover {
+      background-color: var(--surface-2);
+      color: var(--text);
+      border-color: transparent;
+    }
+
+    .btn-danger {
+      background-color: var(--terracotta-soft);
+      border-color: var(--terracotta-line);
+      color: #eb9d8e;
+    }
+
+    .btn-danger:hover {
+      background-color: rgba(204, 109, 92, 0.24);
+    }
+
+    /* Main KPI strip */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-bottom: 1px solid var(--border);
+      background-color: var(--bg-elevated);
+    }
+
+    .kpi-cell {
+      padding: 20px 22px;
+      border-right: 1px solid var(--border);
+    }
+
+    .kpi-cell:last-child {
+      border-right: none;
+    }
+
+    .kpi-label {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-family: var(--font-serif);
+      font-size: clamp(21px, 2.5vw, 27px);
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-value.amber {
+      color: var(--amber);
+    }
+
+    .kpi-value.terracotta {
+      color: #e48e7e;
+    }
+
+    .kpi-sub {
+      margin-top: 5px;
+      font-size: 12px;
+      color: var(--text-faint);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Workspace layout */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.32fr) minmax(320px, 0.92fr);
+      gap: 28px;
+      padding: 28px 0 48px;
+      align-items: start;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .section-meta {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Category Filter Pills */
+    .cat-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .cat-tab {
+      border: 1px solid var(--border);
+      background-color: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .cat-tab:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .cat-tab[aria-pressed="true"] {
+      background-color: var(--amber-soft);
+      border-color: var(--amber-line);
+      color: var(--amber);
+      font-weight: 500;
+    }
+
+    /* Subscription Item List */
+    .sub-list {
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid var(--border);
+    }
+
+    .sub-row {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 14px;
+      padding: 15px 12px;
+      border-bottom: 1px solid var(--border);
+      align-items: start;
+      transition: background-color 0.14s ease;
+    }
+
+    .sub-row:hover {
+      background-color: var(--bg-elevated);
+    }
+
+    .sub-row.is-inactive {
+      opacity: 0.62;
+    }
+
+    .sub-row.is-inactive:hover {
+      opacity: 0.85;
+    }
+
+    .check-wrap {
+      padding-top: 3px;
+    }
+
+    .check-input {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 19px;
+      height: 19px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 4px;
+      background-color: var(--surface);
+      cursor: pointer;
+      display: grid;
+      place-content: center;
+      margin: 0;
+      transition: all 0.14s ease;
+    }
+
+    .check-input::before {
+      content: "";
+      width: 10px;
+      height: 6px;
+      border-left: 2px solid #151411;
+      border-bottom: 2px solid #151411;
+      transform: rotate(-45deg) scale(0);
+      margin-top: -2px;
+      transition: transform 0.12s ease;
+    }
+
+    .check-input:checked {
+      background-color: var(--amber);
+      border-color: var(--amber);
+    }
+
+    .check-input:checked::before {
+      transform: rotate(-45deg) scale(1);
+    }
+
+    .check-input:focus-visible {
+      outline: 2px solid var(--amber);
+      outline-offset: 2px;
+    }
+
+    .sub-main {
+      min-width: 0;
+    }
+
+    .sub-name-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .sub-name {
+      font-size: 15.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .sub-cat {
+      font-size: 12px;
+      color: var(--text-muted);
+      background-color: var(--surface-2);
+      padding: 1px 7px;
+      border-radius: 4px;
+    }
+
+    .sub-memo {
+      font-size: 12.5px;
+      color: var(--text-faint);
+      margin-top: 2px;
+    }
+
+    .sub-controls-inline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 9px;
+    }
+
+    .prio-group {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background-color: var(--bg);
+    }
+
+    .prio-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      padding: 4px 9px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+      border-right: 1px solid var(--border);
+    }
+
+    .prio-btn:last-child {
+      border-right: none;
+    }
+
+    .prio-btn:hover {
+      color: var(--text);
+      background-color: var(--surface);
+    }
+
+    .prio-btn.active-cancel {
+      background-color: var(--terracotta-soft);
+      color: #eb9d8e;
+      font-weight: 600;
+    }
+
+    .prio-btn.active-family {
+      background-color: var(--amber-soft);
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    .prio-btn.active-keep {
+      background-color: var(--sage-soft);
+      color: #a6c4ad;
+      font-weight: 600;
+    }
+
+    .sub-amount-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .price-editor {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background-color: var(--surface-2);
+      overflow: hidden;
+    }
+
+    .price-editor:focus-within {
+      border-color: var(--amber-line);
+    }
+
+    .price-input {
+      width: 92px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      text-align: right;
+      padding: 5px 6px 5px 8px;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+    }
+
+    .price-unit {
+      font-size: 12px;
+      color: var(--text-muted);
+      padding-right: 6px;
+    }
+
+    .cycle-toggle {
+      border: none;
+      border-left: 1px solid var(--border);
+      background-color: var(--surface);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      padding: 5px 8px;
+      cursor: pointer;
+    }
+
+    .cycle-toggle:hover {
+      background-color: var(--surface-hover);
+      color: var(--amber);
+    }
+
+    .sub-annual-hint {
+      font-size: 12px;
+      color: var(--text-faint);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .icon-del {
+      border: none;
+      background: transparent;
+      color: var(--text-faint);
+      font-size: 12px;
+      cursor: pointer;
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+
+    .icon-del:hover {
+      color: #eb9d8e;
+      background-color: var(--terracotta-soft);
+    }
+
+    /* Add Item Form */
+    .add-panel {
+      margin-top: 26px;
+      padding: 20px;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .add-panel-title {
+      margin: 0 0 14px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-full {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .input, .select {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      padding: 8px 11px;
+      border-radius: var(--radius-sm);
+      outline: none;
+      transition: border-color 0.14s ease;
+    }
+
+    .input:focus, .select:focus {
+      border-color: var(--amber);
+    }
+
+    .form-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .form-error {
+      font-size: 12.5px;
+      color: #eb9d8e;
+      min-height: 18px;
+    }
+
+    /* Right Column: Report & Breakdown */
+    .report-col {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      position: sticky;
+      top: 20px;
+    }
+
+    .panel {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px;
+    }
+
+    .report-panel {
+      border-top: 2px solid var(--amber);
+    }
+
+    .report-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .report-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 19px;
+      font-weight: 600;
+      line-height: 1.32;
+      color: var(--text);
+    }
+
+    .severity-tag {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: var(--radius-sm);
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .severity-low {
+      background-color: var(--sage-soft);
+      border-color: var(--sage-line);
+      color: #a6c4ad;
+    }
+
+    .severity-mid {
+      background-color: var(--amber-soft);
+      border-color: var(--amber-line);
+      color: var(--amber);
+    }
+
+    .severity-high {
+      background-color: var(--terracotta-soft);
+      border-color: var(--terracotta-line);
+      color: #eb9d8e;
+    }
+
+    .report-lead {
+      margin: 0 0 16px;
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+
+    .trace-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .trace-box {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 11px 12px;
+    }
+
+    .trace-box-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .trace-box-val {
+      font-size: 16.5px;
+      font-weight: 600;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .trace-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .trace-list li {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .trace-list li:last-child {
+      border-bottom: none;
+      padding-bottom: 2px;
+    }
+
+    .trace-index {
+      color: var(--amber);
+      font-family: var(--font-serif);
+      font-weight: 600;
+      font-size: 13px;
+      flex-shrink: 0;
+      width: 18px;
+      padding-top: 1px;
+    }
+
+    /* Category bar chart */
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      margin-top: 12px;
+    }
+
+    .bar-row-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 5px;
+    }
+
+    .bar-cat-name {
+      color: var(--text-secondary);
+    }
+
+    .bar-cat-val {
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      font-weight: 500;
+    }
+
+    .bar-track {
+      height: 7px;
+      width: 100%;
+      background-color: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background-color: var(--amber);
+      border-radius: 999px;
+      transition: width 0.24s ease;
+    }
+
+    /* Priority Checklist Section (Full width below) */
+    .checklist-section {
+      border-top: 1px solid var(--border);
+      padding: 32px 0 48px;
+    }
+
+    .checklist-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .progress-wrap {
+      min-width: 240px;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      height: 7px;
+      background-color: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background-color: var(--sage);
+      transition: width 0.25s ease;
+    }
+
+    .prio-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .prio-card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 17px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.14s ease, background-color 0.14s ease;
+    }
+
+    .prio-card:hover {
+      background-color: var(--surface-hover);
+    }
+
+    .prio-card[aria-pressed="true"] {
+      border-color: var(--amber-line);
+      background-color: var(--bg-elevated);
+    }
+
+    .prio-card-label {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .prio-card-label.cancel { color: #eb9d8e; }
+    .prio-card-label.family { color: var(--amber); }
+    .prio-card-label.keep { color: #a6c4ad; }
+
+    .prio-card-amount {
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .prio-card-sub {
+      font-size: 12px;
+      color: var(--text-faint);
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .checklist-table-wrap {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background-color: var(--surface);
+      overflow: hidden;
+    }
+
+    .checklist-row {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1.4fr) auto auto auto;
+      gap: 14px;
+      align-items: center;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+
+    .checklist-row:last-child {
+      border-bottom: none;
+    }
+
+    .checklist-row.is-done {
+      opacity: 0.56;
+    }
+
+    .checklist-row.is-done .cl-name {
+      text-decoration: line-through;
+    }
+
+    .cl-name {
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .cl-note {
+      font-size: 12px;
+      color: var(--text-faint);
+    }
+
+    .cl-badge {
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .cl-badge.cancel {
+      background-color: var(--terracotta-soft);
+      color: #eb9d8e;
+    }
+
+    .cl-badge.family {
+      background-color: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .cl-badge.keep {
+      background-color: var(--sage-soft);
+      color: #a6c4ad;
+    }
+
+    .cl-price {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-align: right;
+      min-width: 96px;
+    }
+
+    .empty-state {
+      padding: 28px 18px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      padding: 26px 0 38px;
+      color: var(--text-muted);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .footer-notice {
+      max-width: 680px;
+      color: var(--text-secondary);
+    }
+
+    .footer-brand {
+      color: var(--text-faint);
+      font-size: 12.5px;
+      white-space: nowrap;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(10, 10, 9, 0.78);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+
+    .modal-backdrop[hidden] {
+      display: none;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background-color: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+    }
+
+    .modal h2 {
+      margin: 0 0 8px;
+      font-family: var(--font-serif);
+      font-size: 20px;
+      color: var(--text);
+    }
+
+    .modal p {
+      margin: 0 0 20px;
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background-color: var(--surface-2);
+      border: 1px solid var(--amber-line);
+      color: var(--text);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 120;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .report-col {
+        position: static;
+      }
+
+      .kpi-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .kpi-cell:nth-child(2) {
+        border-right: none;
+      }
+
+      .kpi-cell:nth-child(1),
+      .kpi-cell:nth-child(2) {
+        border-bottom: 1px solid var(--border);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .shell {
+        padding: 0 15px;
+      }
+
+      .kpi-cell {
+        padding: 15px 14px;
+      }
+
+      .sub-row {
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 10px;
+      }
+
+      .sub-amount-col {
+        grid-column: 2 / -1;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 4px;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .prio-summary-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .checklist-row {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 10px;
+      }
+
+      .cl-badge-cell {
+        grid-column: 2 / 3;
+      }
+
+      .cl-price {
+        grid-column: 3 / 4;
+        grid-row: 1 / 2;
+        min-width: auto;
+      }
+
+      .cl-action-hint {
+        display: none;
+      }
+
+      .trace-metrics {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell">
+      <div class="header-top">
+        <div class="brand-lockup">
+          <span class="brand-mark">한결</span>
+          <span>『죽은 사람의 구독료』 동반 도구</span>
+        </div>
+        <div class="storage-bar">
+          <span class="save-dot" aria-hidden="true"></span>
+          <span id="saveStatus">기기 내부 자동 저장</span>
+        </div>
+      </div>
+
+      <div class="header-main">
+        <div class="header-title-group">
+          <h1>디지털 구독·유예 자가진단기</h1>
+          <p class="header-desc">
+            지금 자동으로 빠져나가는 구독과 정기배송을 한자리에 모아 보세요. 1년 동안 방치했을 때 남는 비용과 디지털 흔적을 계산하고, 해지·가족 공유·유지 순서를 정리합니다.
+          </p>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="btn btn-primary" id="copyReportTopBtn">진단 결과 텍스트 복사</button>
+          <button type="button" class="btn" id="openResetModalBtn">초기화</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="kpi-strip" aria-label="실시간 구독 요약 지표">
+    <div class="shell" style="display: contents;">
+      <div class="kpi-cell">
+        <div class="kpi-label">월간 누수액 (활성 구독 합계)</div>
+        <div class="kpi-value amber" id="kpiMonthly">0원</div>
+        <div class="kpi-sub" id="kpiActiveCount">이용 중 0건</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-label">연간 누수액 (12개월 기준)</div>
+        <div class="kpi-value" id="kpiAnnual">0원</div>
+        <div class="kpi-sub" id="kpiYearlyPayments">예상 결제 약 0회/년</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-label">즉시 정리 시 절감 가능액</div>
+        <div class="kpi-value terracotta" id="kpiSavingsAnnual">0원/년</div>
+        <div class="kpi-sub" id="kpiSavingsMonthly">월 0원 · 0건</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-label">가족 공유·인수인계 확인 필요</div>
+        <div class="kpi-value" id="kpiFamilyCount">0건</div>
+        <div class="kpi-sub" id="kpiFamilySub">연 0원 · 계정 흔적 점검</div>
+      </div>
+    </div>
+  </section>
+
+  <main class="shell">
+    <div class="workspace">
+      <!-- Left: Subscriptions List & Add Form -->
+      <section aria-labelledby="itemsHeading">
+        <div class="section-head">
+          <h2 class="section-title" id="itemsHeading">자동 결제 항목 점검</h2>
+          <span class="section-meta" id="visibleMeta">0건 표시 중</span>
+        </div>
+
+        <div class="cat-tabs" id="catTabs" role="group" aria-label="카테고리 필터"></div>
+
+        <div class="sub-list" id="subList"></div>
+
+        <div class="add-panel">
+          <h3 class="add-panel-title">직접 항목 추가</h3>
+          <form id="addForm" novalidate>
+            <div class="form-grid">
+              <div class="field">
+                <label for="newName">서비스·품목 이름</label>
+                <input class="input" id="newName" type="text" maxlength="40" placeholder="예: 클라우드 사진 백업, 원두 정기배송" required />
+              </div>
+              <div class="field">
+                <label for="newCategory">분류</label>
+                <select class="select" id="newCategory">
+                  <option value="OTT">OTT</option>
+                  <option value="음악">음악</option>
+                  <option value="클라우드">클라우드</option>
+                  <option value="멤버십">멤버십</option>
+                  <option value="생필품 정기배송">생필품 정기배송</option>
+                  <option value="생산성·독서">생산성·독서</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="newAmount">금액 (원)</label>
+                <input class="input tabular" id="newAmount" type="number" min="0" step="100" placeholder="예: 12900" required />
+              </div>
+              <div class="field">
+                <label for="newCycle">결제 주기</label>
+                <select class="select" id="newCycle">
+                  <option value="monthly">월간 결제</option>
+                  <option value="yearly">연간 결제</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="newPriority">초기 정리 분류</label>
+                <select class="select" id="newPriority">
+                  <option value="cancel">즉시 정리</option>
+                  <option value="family">가족 공유 확인</option>
+                  <option value="keep">유지</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="newMemo">메모 (선택)</label>
+                <input class="input" id="newMemo" type="text" maxlength="60" placeholder="예: 매월 15일 결제, 공유 계정 확인" />
+              </div>
+            </div>
+            <div class="form-footer">
+              <div class="form-error" id="formError" role="alert"></div>
+              <button type="submit" class="btn btn-primary">항목 추가하기</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Right: 1-Year Digital Trace Report & Category Breakdown -->
+      <aside class="report-col" aria-label="1년 방치 리포트 및 분류별 비중">
+        <div class="panel report-panel">
+          <div class="report-head">
+            <h2 class="report-title">1년 방치 시 남는<br />디지털 흔적 리포트</h2>
+            <span class="severity-tag severity-mid" id="severityTag">정리 권장</span>
+          </div>
+          <p class="report-lead" id="reportLead"></p>
+
+          <div class="trace-metrics">
+            <div class="trace-box">
+              <div class="trace-box-label">1년 누적 자동 결제</div>
+              <div class="trace-box-val" id="traceTotalCost">0원</div>
+            </div>
+            <div class="trace-box">
+              <div class="trace-box-label">유예 미정리 계정·배송</div>
+              <div class="trace-box-val" id="traceRiskCount">0건</div>
+            </div>
+          </div>
+
+          <ul class="trace-list" id="traceList"></ul>
+
+          <div style="margin-top: 16px; display: flex; gap: 8px;">
+            <button type="button" class="btn btn-primary" id="copyReportSideBtn" style="flex: 1;">리포트 텍스트 복사</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="section-head" style="margin-bottom: 6px;">
+            <h3 class="section-title" style="font-size: 16.5px;">분류별 월간 지출 비중</h3>
+            <span class="section-meta" id="breakdownMeta">월 0원</span>
+          </div>
+          <div class="bar-list" id="barList"></div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Priority Checklist -->
+    <section class="checklist-section" aria-labelledby="checklistHeading">
+      <div class="checklist-header">
+        <div>
+          <h2 class="section-title" id="checklistHeading">해지 우선순위 정리 체크리스트</h2>
+          <p class="header-desc" style="font-size: 14px; margin-top: 4px;">
+            항목의 분류 카드를 눌러 필터링하고, 실제 해지나 공유 확인을 마친 항목에 체크하세요.
+          </p>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-label">
+            <span>점검 완료율</span>
+            <span id="progressText">0 / 0건 (0%)</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="prio-summary-grid" id="prioSummaryGrid"></div>
+
+      <div class="checklist-table-wrap" id="checklistList"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell">
+      <div class="footer-inner">
+        <div class="footer-notice">
+          본 웹앱은 AI 도구와 협업하여 제작되었습니다. 입력한 정보는 기기 내부에만 저장되며 외부로 전송되지 않습니다.
+        </div>
+        <div class="footer-brand">
+          © 한결 · 디지털 구독·유예 자가진단기
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- In-page Reset Modal -->
+  <div class="modal-backdrop" id="resetModal" hidden role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+    <div class="modal">
+      <h2 id="resetModalTitle">저장된 진단 내용 초기화</h2>
+      <p>
+        현재 기기에 저장된 체크 상태와 직접 추가한 항목을 어떻게 처리할까요? 초기화한 뒤에는 이전 상태로 되돌릴 수 없습니다.
+      </p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" id="resetDefaultBtn">기본 예시 항목으로 되돌리기</button>
+        <button type="button" class="btn btn-danger" id="resetEmptyBtn">모든 체크와 직접 추가 항목 비우기</button>
+        <button type="button" class="btn" id="cancelResetBtn">취소</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var STORAGE_KEY = "hangyeol_subscription_diagnostic_v1";
+      var CATEGORIES = ["전체", "OTT", "음악", "클라우드", "멤버십", "생필품 정기배송", "생산성·독서"];
+      var PRIORITIES = {
+        cancel: { label: "즉시 정리", desc: "사용 빈도 낮음·중복 결제" },
+        family: { label: "가족 공유 확인", desc: "해지 전 사진·계정·수령자 확인" },
+        keep: { label: "유지", desc: "핵심 생활·업무 필수 구독" }
+      };
+
+      function getDefaultItems() {
+        return [
+          { id: "ott-netflix", name: "넷플릭스", category: "OTT", amount: 13500, cycle: "monthly", active: true, priority: "family", done: false, memo: "가족 프로필 공유 여부 확인", isCustom: false },
+          { id: "ott-youtube", name: "유튜브 프리미엄", category: "OTT", amount: 14900, cycle: "monthly", active: true, priority: "keep", done: false, memo: "영상·음원 겸용 사용 중", isCustom: false },
+          { id: "ott-tving", name: "티빙", category: "OTT", amount: 13500, cycle: "monthly", active: true, priority: "cancel", done: false, memo: "최근 시청 기록 점검", isCustom: false },
+          { id: "ott-disney", name: "디즈니+", category: "OTT", amount: 9900, cycle: "monthly", active: false, priority: "cancel", done: false, memo: "필요 시에만 단기 구독", isCustom: false },
+          { id: "music-spotify", name: "스포티파이", category: "음악", amount: 10900, cycle: "monthly", active: true, priority: "keep", done: false, memo: "플레이리스트 보관", isCustom: false },
+          { id: "music-melon", name: "멜론", category: "음악", amount: 10900, cycle: "monthly", active: false, priority: "cancel", done: false, memo: "음원 앱 중복 여부 확인", isCustom: false },
+          { id: "cloud-icloud", name: "iCloud+ (200GB)", category: "클라우드", amount: 3300, cycle: "monthly", active: true, priority: "family", done: false, memo: "사진·연락처 백업 보관 중", isCustom: false },
+          { id: "cloud-google", name: "Google One (100GB)", category: "클라우드", amount: 2400, cycle: "monthly", active: true, priority: "family", done: false, memo: "드라이브·메일 용량 연계", isCustom: false },
+          { id: "member-coupang", name: "쿠팡 와우 멤버십", category: "멤버십", amount: 7890, cycle: "monthly", active: true, priority: "keep", done: false, memo: "생활 필수 주문 이용", isCustom: false },
+          { id: "member-naver", name: "네이버플러스 멤버십", category: "멤버십", amount: 4900, cycle: "monthly", active: true, priority: "cancel", done: false, memo: "적립 혜택 실제 사용량 대조", isCustom: false },
+          { id: "deliv-water", name: "먹는샘물 2L 정기배송", category: "생필품 정기배송", amount: 16400, cycle: "monthly", active: true, priority: "family", done: false, memo: "매달 셋째 주 수요일 자동 결제 예시", isCustom: false },
+          { id: "deliv-detergent", name: "세제·휴지 정기배송", category: "생필품 정기배송", amount: 18000, cycle: "monthly", active: false, priority: "cancel", done: false, memo: "재고 누적 여부 확인", isCustom: false },
+          { id: "deliv-supplement", name: "영양제 정기구독", category: "생필품 정기배송", amount: 29000, cycle: "monthly", active: true, priority: "cancel", done: false, memo: "복용 주기 밀림 점검", isCustom: false },
+          { id: "prod-ebook", name: "전자책 정기구독", category: "생산성·독서", amount: 9900, cycle: "monthly", active: false, priority: "cancel", done: false, memo: "월 독서량 기준 유지 검토", isCustom: false }
+        ];
+      }
+
+      var state = {
+        items: [],
+        selectedCategory: "전체",
+        selectedPriorityFilter: "all",
+        lastSavedText: ""
+      };
+
+      /* ---------- Pure Calculation Helpers ---------- */
+      function normalizeNumber(val) {
+        var n = Number(val);
+        if (!Number.isFinite(n) || n < 0) return 0;
+        return Math.round(n);
+      }
+
+      function monthlyCost(item) {
+        var amt = normalizeNumber(item.amount);
+        return item.cycle === "yearly" ? Math.round(amt / 12) : amt;
+      }
+
+      function annualCost(item) {
+        var amt = normalizeNumber(item.amount);
+        return item.cycle === "yearly" ? amt : amt * 12;
+      }
+
+      function formatKRW(num) {
+        return normalizeNumber(num).toLocaleString("ko-KR") + "원";
+      }
+
+      function computeStats(items) {
+        var activeItems = items.filter(function (it) { return Boolean(it.active); });
+        var monthlyTotal = 0;
+        var annualTotal = 0;
+        var yearlyPayments = 0;
+        var byCategory = {};
+        var byPriority = {
+          cancel: { count: 0, monthly: 0, annual: 0, done: 0 },
+          family: { count: 0, monthly: 0, annual: 0, done: 0 },
+          keep: { count: 0, monthly: 0, annual: 0, done: 0 }
+        };
+        var cloudCount = 0;
+        var deliveryCount = 0;
+        var mediaCount = 0;
+        var doneTotal = 0;
+
+        activeItems.forEach(function (it) {
+          var m = monthlyCost(it);
+          var a = annualCost(it);
+          monthlyTotal += m;
+          annualTotal += a;
+          yearlyPayments += it.cycle === "yearly" ? 1 : 12;
+
+          byCategory[it.category] = (byCategory[it.category] || 0) + m;
+
+          var pKey = PRIORITIES[it.priority] ? it.priority : "cancel";
+          byPriority[pKey].count += 1;
+          byPriority[pKey].monthly += m;
+          byPriority[pKey].annual += a;
+          if (it.done) {
+            byPriority[pKey].done += 1;
+            doneTotal += 1;
+          }
+
+          if (it.category === "클라우드") cloudCount += 1;
+          if (it.category === "생필품 정기배송") deliveryCount += 1;
+          if (it.category === "OTT" || it.category === "음악") mediaCount += 1;
+        });
+
+        var riskCount = byPriority.cancel.count + byPriority.family.count;
+        var severity = "low";
+        if (annualTotal >= 1200000 || byPriority.cancel.count >= 3 || deliveryCount >= 2) {
+          severity = "high";
+        } else if (annualTotal >= 480000 || byPriority.cancel.count >= 1 || byPriority.family.count >= 2) {
+          severity = "mid";
+        }
+
+        return {
+          activeItems: activeItems,
+          activeCount: activeItems.length,
+          monthlyTotal: monthlyTotal,
+          annualTotal: annualTotal,
+          yearlyPayments: yearlyPayments,
+          byCategory: byCategory,
+          byPriority: byPriority,
+          cloudCount: cloudCount,
+          deliveryCount: deliveryCount,
+          mediaCount: mediaCount,
+          doneTotal: doneTotal,
+          riskCount: riskCount,
+          severity: severity
+        };
+      }
+
+      function buildTracePoints(stats) {
+        var points = [];
+        if (stats.activeCount === 0) {
+          points.push("현재 체크된 활성 구독이 없습니다. 왼쪽 목록에서 이용 중인 항목을 선택하거나 직접 추가해 보세요.");
+          return points;
+        }
+        points.push("1년 동안 약 " + stats.yearlyPayments + "회의 자동 결제가 별도 확인 없이 반복되어 총 " + formatKRW(stats.annualTotal) + "이 계좌에서 빠져나갑니다.");
+        if (stats.deliveryCount > 0) {
+          points.push("생필품 정기배송 " + stats.deliveryCount + "건은 부재 중에도 연간 약 " + (stats.deliveryCount * 12) + "회 물리적 택배 흔적으로 문 앞에 쌓입니다.");
+        }
+        if (stats.cloudCount > 0) {
+          points.push("클라우드 " + stats.cloudCount + "건은 사진·문서·연락처가 담긴 채 유지되므로, 해지 전 백업과 접근 권한 메모를 남겨 두어야 합니다.");
+        }
+        if (stats.byPriority.family.count > 0) {
+          points.push("가족 공유 확인이 필요한 " + stats.byPriority.family.count + "건(연 " + formatKRW(stats.byPriority.family.annual) + ")은 예고 없이 해지하면 가족의 일상 동선까지 끊길 수 있습니다.");
+        }
+        if (stats.byPriority.cancel.count > 0) {
+          points.push("즉시 정리 대상 " + stats.byPriority.cancel.count + "건을 그대로 두면 1년 뒤 " + formatKRW(stats.byPriority.cancel.annual) + "이 그대로 누수됩니다.");
+        }
+        if (stats.mediaCount > 0 && points.length < 5) {
+          points.push("OTT·음악 구독 " + stats.mediaCount + "건은 시청·청취 기록과 로그인 세션이 각 플랫폼에 1년 이상 잔존합니다.");
+        }
+        return points.slice(0, 5);
+      }
+
+      function buildPlainTextReport(stats) {
+        var lines = [];
+        var now = new Date();
+        var dateStr = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+
+        lines.push("[한결 · 디지털 구독·유예 자가진단기 리포트]");
+        lines.push("진단일: " + dateStr);
+        lines.push("");
+        lines.push("■ 핵심 요약");
+        lines.push("- 활성 구독: " + stats.activeCount + "건");
+        lines.push("- 월간 누수액: " + formatKRW(stats.monthlyTotal));
+        lines.push("- 연간 누수액: " + formatKRW(stats.annualTotal) + " (연간 약 " + stats.yearlyPayments + "회 결제)");
+        lines.push("- 즉시 정리 절감 가능액: 월 " + formatKRW(stats.byPriority.cancel.monthly) + " / 연 " + formatKRW(stats.byPriority.cancel.annual) + " (" + stats.byPriority.cancel.count + "건)");
+        lines.push("- 가족 공유·인수인계 확인 필요: " + stats.byPriority.family.count + "건 (연 " + formatKRW(stats.byPriority.family.annual) + ")");
+        lines.push("");
+        lines.push("■ 1년 방치 시 남는 디지털 흔적 리포트");
+        buildTracePoints(stats).forEach(function (pt, idx) {
+          lines.push((idx + 1) + ". " + pt);
+        });
+        lines.push("");
+        lines.push("■ 해지 우선순위 체크리스트");
+        ["cancel", "family", "keep"].forEach(function (pKey) {
+          var group = stats.activeItems.filter(function (it) { return it.priority === pKey; });
+          lines.push("[" + PRIORITIES[pKey].label + " · " + group.length + "건]");
+          if (group.length === 0) {
+            lines.push("  - 해당 항목 없음");
+          } else {
+            group.forEach(function (it) {
+              var mark = it.done ? "[완료]" : "[대기]";
+              var cycleStr = it.cycle === "yearly" ? "연 " + formatKRW(it.amount) : "월 " + formatKRW(it.amount);
+              lines.push("  " + mark + " " + it.name + " (" + it.category + ", " + cycleStr + ")");
+            });
+          }
+        });
+        lines.push("");
+        lines.push("※ 본 웹앱은 AI 도구와 협업하여 제작되었습니다. 입력한 정보는 기기 내부에만 저장되며 외부로 전송되지 않습니다.");
+        return lines.join("\n");
+      }
+
+      /* ---------- Storage (Safe try/catch) ---------- */
+      function formatTimeNow() {
+        var d = new Date();
+        return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+      }
+
+      function saveState() {
+        try {
+          var payload = JSON.stringify({
+            items: state.items,
+            savedAt: formatTimeNow()
+          });
+          window.localStorage.setItem(STORAGE_KEY, payload);
+          state.lastSavedText = "기기 내부 자동 저장 · " + formatTimeNow();
+        } catch (err) {
+          state.lastSavedText = "현재 세션 메모리 저장 중";
+        }
+        updateSaveStatus();
+      }
+
+      function loadState() {
+        try {
+          var raw = window.localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.items)) {
+              state.items = parsed.items.map(function (it) {
+                return {
+                  id: String(it.id || ("custom-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6))),
+                  name: String(it.name || "이름 없는 구독"),
+                  category: CATEGORIES.indexOf(it.category) > 0 ? it.category : "생산성·독서",
+                  amount: normalizeNumber(it.amount),
+                  cycle: it.cycle === "yearly" ? "yearly" : "monthly",
+                  active: Boolean(it.active),
+                  priority: PRIORITIES[it.priority] ? it.priority : "cancel",
+                  done: Boolean(it.done),
+                  memo: String(it.memo || ""),
+                  isCustom: Boolean(it.isCustom)
+                };
+              });
+              state.lastSavedText = parsed.savedAt ? ("기기 내부 저장 불러옴 · " + parsed.savedAt) : "기기 내부 자동 저장";
+              return;
+            }
+          }
+        } catch (err) {
+          /* Ignore storage errors and fall back to defaults */
+        }
+        state.items = getDefaultItems();
+        state.lastSavedText = "기기 내부 자동 저장";
+      }
+
+      /* ---------- UI Helpers ---------- */
+      var toastTimer = null;
+      function showToast(msg) {
+        var el = document.getElementById("toast");
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add("is-visible");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.classList.remove("is-visible");
+        }, 2600);
+      }
+
+      function updateSaveStatus() {
+        var el = document.getElementById("saveStatus");
+        if (el) el.textContent = state.lastSavedText;
+      }
+
+      function copyTextToClipboard(text) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard.writeText(text).then(function () {
+            showToast("진단 결과 텍스트를 클립보드에 복사했습니다.");
+          }).catch(function () {
+            fallbackCopy(text);
+          });
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.top = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          var ok = document.execCommand("copy");
+          showToast(ok ? "진단 결과 텍스트를 클립보드에 복사했습니다." : "복사에 실패했습니다. 브라우저 권한을 확인해 주세요.");
+        } catch (e) {
+          showToast("복사에 실패했습니다. 직접 선택해 복사해 주세요.");
+        }
+        document.body.removeChild(ta);
+      }
+
+      /* ---------- Render Functions ---------- */
+      function renderCategoryTabs() {
+        var wrap = document.getElementById("catTabs");
+        wrap.innerHTML = "";
+        CATEGORIES.forEach(function (cat) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "cat-tab";
+          var count = cat === "전체"
+            ? state.items.length
+            : state.items.filter(function (it) { return it.category === cat; }).length;
+          btn.textContent = cat + " (" + count + ")";
+          btn.setAttribute("aria-pressed", state.selectedCategory === cat ? "true" : "false");
+          btn.addEventListener("click", function () {
+            state.selectedCategory = cat;
+            renderCategoryTabs();
+            renderSubList();
+          });
+          wrap.appendChild(btn);
+        });
+      }
+
+      function renderSubList() {
+        var list = document.getElementById("subList");
+        list.innerHTML = "";
+        var filtered = state.selectedCategory === "전체"
+          ? state.items
+          : state.items.filter(function (it) { return it.category === state.selectedCategory; });
+
+        var meta = document.getElementById("visibleMeta");
+        meta.textContent = filtered.length + "건 표시 중";
+
+        if (filtered.length === 0) {
+          var empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.textContent = "이 분류에 등록된 항목이 없습니다. 아래에서 새 항목을 추가해 보세요.";
+          list.appendChild(empty);
+          return;
+        }
+
+        filtered.forEach(function (item) {
+          var row = document.createElement("div");
+          row.className = "sub-row" + (item.active ? "" : " is-inactive");
+
+          /* Checkbox */
+          var checkWrap = document.createElement("div");
+          checkWrap.className = "check-wrap";
+          var cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.className = "check-input";
+          cb.checked = item.active;
+          cb.setAttribute("aria-label", item.name + " 이용 여부");
+          cb.addEventListener("change", function () {
+            item.active = cb.checked;
+            saveState();
+            renderAll();
+          });
+          checkWrap.appendChild(cb);
+
+          /* Main info + priority selector */
+          var main = document.createElement("div");
+          main.className = "sub-main";
+
+          var nameLine = document.createElement("div");
+          nameLine.className = "sub-name-line";
+          var nameSpan = document.createElement("span");
+          nameSpan.className = "sub-name";
+          nameSpan.textContent = item.name;
+          var catSpan = document.createElement("span");
+          catSpan.className = "sub-cat";
+          catSpan.textContent = item.category;
+          nameLine.appendChild(nameSpan);
+          nameLine.appendChild(catSpan);
+          main.appendChild(nameLine);
+
+          if (item.memo) {
+            var memoDiv = document.createElement("div");
+            memoDiv.className = "sub-memo";
+            memoDiv.textContent = item.memo;
+            main.appendChild(memoDiv);
+          }
+
+          var controls = document.createElement("div");
+          controls.className = "sub-controls-inline";
+          var prioGroup = document.createElement("div");
+          prioGroup.className = "prio-group";
+          prioGroup.setAttribute("role", "group");
+          prioGroup.setAttribute("aria-label", item.name + " 해지 우선순위");
+
+          ["cancel", "family", "keep"].forEach(function (pKey) {
+            var pBtn = document.createElement("button");
+            pBtn.type = "button";
+            pBtn.className = "prio-btn" + (item.priority === pKey ? " active-" + pKey : "");
+            pBtn.textContent = PRIORITIES[pKey].label;
+            pBtn.setAttribute("aria-pressed", item.priority === pKey ? "true" : "false");
+            pBtn.addEventListener("click", function () {
+              item.priority = pKey;
+              saveState();
+              renderAll();
+            });
+            prioGroup.appendChild(pBtn);
+          });
+          controls.appendChild(prioGroup);
+
+          if (item.isCustom) {
+            var delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "icon-del";
+            delBtn.textContent = "삭제";
+            delBtn.addEventListener("click", function () {
+              state.items = state.items.filter(function (x) { return x.id !== item.id; });
+              saveState();
+              renderAll();
+              showToast("'" + item.name + "' 항목을 삭제했습니다.");
+            });
+            controls.appendChild(delBtn);
+          }
+
+          main.appendChild(controls);
+
+          /* Price & cycle column */
+          var amountCol = document.createElement("div");
+          amountCol.className = "sub-amount-col";
+
+          var editor = document.createElement("div");
+          editor.className = "price-editor";
+          var pInput = document.createElement("input");
+          pInput.type = "number";
+          pInput.min = "0";
+          pInput.step = "100";
+          pInput.className = "price-input";
+          pInput.value = String(item.amount);
+          pInput.setAttribute("aria-label", item.name + " 결제 금액");
+          pInput.addEventListener("input", function () {
+            item.amount = normalizeNumber(pInput.value);
+            saveState();
+            updateDerivedOnly();
+          });
+
+          var unitSpan = document.createElement("span");
+          unitSpan.className = "price-unit";
+          unitSpan.textContent = "원";
+
+          var cycleBtn = document.createElement("button");
+          cycleBtn.type = "button";
+          cycleBtn.className = "cycle-toggle";
+          cycleBtn.textContent = item.cycle === "yearly" ? "연간" : "월간";
+          cycleBtn.title = "클릭하여 월간/연간 주기 전환";
+          cycleBtn.addEventListener("click", function () {
+            item.cycle = item.cycle === "yearly" ? "monthly" : "yearly";
+            saveState();
+            renderAll();
+          });
+
+          editor.appendChild(pInput);
+          editor.appendChild(unitSpan);
+          editor.appendChild(cycleBtn);
+
+          var annualHint = document.createElement("div");
+          annualHint.className = "sub-annual-hint";
+          annualHint.dataset.hintFor = item.id;
+          annualHint.textContent = item.cycle === "yearly"
+            ? ("월 환산 " + formatKRW(monthlyCost(item)))
+            : ("연 " + formatKRW(annualCost(item)));
+
+          amountCol.appendChild(editor);
+          amountCol.appendChild(annualHint);
+
+          row.appendChild(checkWrap);
+          row.appendChild(main);
+          row.appendChild(amountCol);
+          list.appendChild(row);
+        });
+      }
+
+      function renderSummaryAndReport(stats) {
+        document.getElementById("kpiMonthly").textContent = formatKRW(stats.monthlyTotal);
+        document.getElementById("kpiActiveCount").textContent = "이용 중 " + stats.activeCount + "건";
+        document.getElementById("kpiAnnual").textContent = formatKRW(stats.annualTotal);
+        document.getElementById("kpiYearlyPayments").textContent = "예상 결제 약 " + stats.yearlyPayments + "회/년";
+        document.getElementById("kpiSavingsAnnual").textContent = formatKRW(stats.byPriority.cancel.annual) + "/년";
+        document.getElementById("kpiSavingsMonthly").textContent = "월 " + formatKRW(stats.byPriority.cancel.monthly) + " · " + stats.byPriority.cancel.count + "건";
+        document.getElementById("kpiFamilyCount").textContent = stats.byPriority.family.count + "건";
+        document.getElementById("kpiFamilySub").textContent = "연 " + formatKRW(stats.byPriority.family.annual) + " · 계정 흔적 점검";
+
+        /* Severity tag & lead */
+        var tag = document.getElementById("severityTag");
+        var lead = document.getElementById("reportLead");
+        tag.className = "severity-tag severity-" + stats.severity;
+        if (stats.activeCount === 0) {
+          tag.textContent = "입력 대기";
+          lead.textContent = "활성화된 구독이 없습니다. 왼쪽에서 현재 이용 중인 자동 결제 항목을 체크해 주세요.";
+        } else if (stats.severity === "high") {
+          tag.textContent = "정리 시급";
+          lead.textContent = "1년 동안 그대로 두면 적지 않은 금액과 반복 배송·계정 흔적이 동시에 남습니다. 즉시 정리 대상부터 먼저 점검하는 편이 좋습니다.";
+        } else if (stats.severity === "mid") {
+          tag.textContent = "정리 권장";
+          lead.textContent = "생활에 필요한 구독과 정리 가능한 항목이 섞여 있습니다. 가족 공유 여부를 확인하고 중복 결제만 걷어내도 연간 지출이 크게 줄어듭니다.";
+        } else {
+          tag.textContent = "안정적 관리";
+          lead.textContent = "불필요한 자동 결제가 적은 편입니다. 클라우드와 필수 계정의 결제일·공유 범위만 가볍게 기록해 두면 충분합니다.";
+        }
+
+        document.getElementById("traceTotalCost").textContent = formatKRW(stats.annualTotal);
+        document.getElementById("traceRiskCount").textContent = stats.riskCount + "건";
+
+        var traceList = document.getElementById("traceList");
+        traceList.innerHTML = "";
+        buildTracePoints(stats).forEach(function (pt, idx) {
+          var li = document.createElement("li");
+          var num = document.createElement("span");
+          num.className = "trace-index";
+          num.textContent = String(idx + 1).padStart(2, "0");
+          var txt = document.createElement("span");
+          txt.textContent = pt;
+          li.appendChild(num);
+          li.appendChild(txt);
+          traceList.appendChild(li);
+        });
+
+        /* Category breakdown bar chart */
+        document.getElementById("breakdownMeta").textContent = "월 " + formatKRW(stats.monthlyTotal);
+        var barList = document.getElementById("barList");
+        barList.innerHTML = "";
+        var entries = Object.keys(stats.byCategory).map(function (cat) {
+          return { cat: cat, val: stats.byCategory[cat] };
+        }).sort(function (a, b) { return b.val - a.val; });
+
+        if (entries.length === 0 || stats.monthlyTotal === 0) {
+          var empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.style.padding = "12px 0";
+          empty.textContent = "활성 구독 금액을 입력하면 분류별 비중이 표시됩니다.";
+          barList.appendChild(empty);
+        } else {
+          entries.forEach(function (e) {
+            var pct = Math.round((e.val / stats.monthlyTotal) * 100);
+            var wrap = document.createElement("div");
+            var top = document.createElement("div");
+            top.className = "bar-row-top";
+            var name = document.createElement("span");
+            name.className = "bar-cat-name";
+            name.textContent = e.cat;
+            var val = document.createElement("span");
+            val.className = "bar-cat-val";
+            val.textContent = formatKRW(e.val) + " (" + pct + "%)";
+            top.appendChild(name);
+            top.appendChild(val);
+
+            var track = document.createElement("div");
+            track.className = "bar-track";
+            var fill = document.createElement("div");
+            fill.className = "bar-fill";
+            fill.style.width = pct + "%";
+            track.appendChild(fill);
+
+            wrap.appendChild(top);
+            wrap.appendChild(track);
+            barList.appendChild(wrap);
+          });
+        }
+      }
+
+      function renderChecklist(stats) {
+        var grid = document.getElementById("prioSummaryGrid");
+        grid.innerHTML = "";
+
+        ["cancel", "family", "keep"].forEach(function (pKey) {
+          var info = stats.byPriority[pKey];
+          var card = document.createElement("button");
+          card.type = "button";
+          card.className = "prio-card";
+          var isSelected = state.selectedPriorityFilter === pKey;
+          card.setAttribute("aria-pressed", isSelected ? "true" : "false");
+          card.addEventListener("click", function () {
+            state.selectedPriorityFilter = (state.selectedPriorityFilter === pKey) ? "all" : pKey;
+            renderChecklist(computeStats(state.items));
+          });
+
+          var label = document.createElement("div");
+          label.className = "prio-card-label " + pKey;
+          var lText = document.createElement("span");
+          lText.textContent = PRIORITIES[pKey].label;
+          var lCount = document.createElement("span");
+          lCount.textContent = info.count + "건";
+          label.appendChild(lText);
+          label.appendChild(lCount);
+
+          var amount = document.createElement("div");
+          amount.className = "prio-card-amount";
+          amount.textContent = formatKRW(info.annual) + "/년";
+
+          var sub = document.createElement("div");
+          sub.className = "prio-card-sub";
+          sub.textContent = "월 " + formatKRW(info.monthly) + " · 완료 " + info.done + "/" + info.count;
+
+          card.appendChild(label);
+          card.appendChild(amount);
+          card.appendChild(sub);
+          grid.appendChild(card);
+        });
+
+        /* Progress */
+        var totalActive = stats.activeCount;
+        var pctDone = totalActive > 0 ? Math.round((stats.doneTotal / totalActive) * 100) : 0;
+        document.getElementById("progressText").textContent = stats.doneTotal + " / " + totalActive + "건 (" + pctDone + "%)";
+        document.getElementById("progressFill").style.width = pctDone + "%";
+
+        /* Table rows */
+        var orderMap = { cancel: 0, family: 1, keep: 2 };
+        var listItems = stats.activeItems.filter(function (it) {
+          return state.selectedPriorityFilter === "all" || it.priority === state.selectedPriorityFilter;
+        }).sort(function (a, b) {
+          if (orderMap[a.priority] !== orderMap[b.priority]) {
+            return orderMap[a.priority] - orderMap[b.priority];
+          }
+          return annualCost(b) - annualCost(a);
+        });
+
+        var listWrap = document.getElementById("checklistList");
+        listWrap.innerHTML = "";
+
+        if (listItems.length === 0) {
+          var empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.textContent = stats.activeCount === 0
+            ? "점검할 활성 구독이 없습니다. 위 목록에서 이용 중인 항목을 체크해 주세요."
+            : "선택한 분류에 해당하는 활성 항목이 없습니다. 분류 카드를 다시 눌러 전체 항목을 볼 수 있습니다.";
+          listWrap.appendChild(empty);
+          return;
+        }
+
+        listItems.forEach(function (it) {
+          var row = document.createElement("div");
+          row.className = "checklist-row" + (it.done ? " is-done" : "");
+
+          var cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.className = "check-input";
+          cb.checked = it.done;
+          cb.setAttribute("aria-label", it.name + " 점검 완료 표시");
+          cb.addEventListener("change", function () {
+            it.done = cb.checked;
+            saveState();
+            renderChecklist(computeStats(state.items));
+          });
+
+          var info = document.createElement("div");
+          var n = document.createElement("div");
+          n.className = "cl-name";
+          n.textContent = it.name;
+          var note = document.createElement("div");
+          note.className = "cl-note";
+          note.textContent = it.category + (it.memo ? " · " + it.memo : "");
+          info.appendChild(n);
+          info.appendChild(note);
+
+          var badgeCell = document.createElement("div");
+          badgeCell.className = "cl-badge-cell";
+          var badge = document.createElement("span");
+          badge.className = "cl-badge " + it.priority;
+          badge.textContent = PRIORITIES[it.priority].label;
+          badgeCell.appendChild(badge);
+
+          var hint = document.createElement("div");
+          hint.className = "cl-note cl-action-hint";
+          hint.textContent = PRIORITIES[it.priority].desc;
+
+          var price = document.createElement("div");
+          price.className = "cl-price";
+          price.textContent = formatKRW(annualCost(it)) + "/년";
+
+          row.appendChild(cb);
+          row.appendChild(info);
+          row.appendChild(badgeCell);
+          row.appendChild(hint);
+          row.appendChild(price);
+          listWrap.appendChild(row);
+        });
+      }
+
+      function updateDerivedOnly() {
+        var stats = computeStats(state.items);
+        state.items.forEach(function (it) {
+          var el = document.querySelector('[data-hint-for="' + it.id + '"]');
+          if (el) {
+            el.textContent = it.cycle === "yearly"
+              ? ("월 환산 " + formatKRW(monthlyCost(it)))
+              : ("연 " + formatKRW(annualCost(it)));
+          }
+        });
+        renderSummaryAndReport(stats);
+        renderChecklist(stats);
+      }
+
+      function renderAll() {
+        var stats = computeStats(state.items);
+        renderCategoryTabs();
+        renderSubList();
+        renderSummaryAndReport(stats);
+        renderChecklist(stats);
+      }
+
+      /* ---------- Event Wiring ---------- */
+      document.getElementById("addForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var nameInput = document.getElementById("newName");
+        var catInput = document.getElementById("newCategory");
+        var amtInput = document.getElementById("newAmount");
+        var cycleInput = document.getElementById("newCycle");
+        var prioInput = document.getElementById("newPriority");
+        var memoInput = document.getElementById("newMemo");
+        var errEl = document.getElementById("formError");
+
+        var name = nameInput.value.trim();
+        var rawAmt = amtInput.value.trim();
+        if (!name) {
+          errEl.textContent = "서비스 또는 품목 이름을 입력해 주세요.";
+          nameInput.focus();
+          return;
+        }
+        if (rawAmt === "" || Number(rawAmt) < 0 || !Number.isFinite(Number(rawAmt))) {
+          errEl.textContent = "0원 이상의 올바른 금액을 입력해 주세요.";
+          amtInput.focus();
+          return;
+        }
+        errEl.textContent = "";
+
+        var newItem = {
+          id: "custom-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+          name: name,
+          category: catInput.value,
+          amount: Math.round(Number(rawAmt)),
+          cycle: cycleInput.value === "yearly" ? "yearly" : "monthly",
+          active: true,
+          priority: PRIORITIES[prioInput.value] ? prioInput.value : "cancel",
+          done: false,
+          memo: memoInput.value.trim(),
+          isCustom: true
+        };
+
+        state.items.unshift(newItem);
+        state.selectedCategory = "전체";
+        nameInput.value = "";
+        amtInput.value = "";
+        memoInput.value = "";
+        saveState();
+        renderAll();
+        showToast("'" + newItem.name + "' 항목을 추가했습니다.");
+      });
+
+      function handleCopyReport() {
+        var stats = computeStats(state.items);
+        copyTextToClipboard(buildPlainTextReport(stats));
+      }
+      document.getElementById("copyReportTopBtn").addEventListener("click", handleCopyReport);
+      document.getElementById("copyReportSideBtn").addEventListener("click", handleCopyReport);
+
+      var resetModal = document.getElementById("resetModal");
+      function openModal() {
+        resetModal.hidden = false;
+        document.getElementById("resetDefaultBtn").focus();
+      }
+      function closeModal() {
+        resetModal.hidden = true;
+      }
+
+      document.getElementById("openResetModalBtn").addEventListener("click", openModal);
+      document.getElementById("cancelResetBtn").addEventListener("click", closeModal);
+      resetModal.addEventListener("click", function (e) {
+        if (e.target === resetModal) closeModal();
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && !resetModal.hidden) closeModal();
+      });
+
+      document.getElementById("resetDefaultBtn").addEventListener("click", function () {
+        state.items = getDefaultItems();
+        state.selectedCategory = "전체";
+        state.selectedPriorityFilter = "all";
+        saveState();
+        renderAll();
+        closeModal();
+        showToast("기본 예시 항목으로 초기화했습니다.");
+      });
+
+      document.getElementById("resetEmptyBtn").addEventListener("click", function () {
+        state.items = getDefaultItems().map(function (it) {
+          it.active = false;
+          it.done = false;
+          return it;
+        });
+        state.selectedCategory = "전체";
+        state.selectedPriorityFilter = "all";
+        saveState();
+        renderAll();
+        closeModal();
+        showToast("모든 체크와 직접 추가 항목을 비웠습니다.");
+      });
+
+      /* ---------- Init ---------- */
+      loadState();
+      updateSaveStatus();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
