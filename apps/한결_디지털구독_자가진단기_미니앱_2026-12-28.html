@@ -1086,7 +1086,7 @@
       text-align: center;
     }
 
-    .toast.is-visible {
+    .toast.show {
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
@@ -1386,9 +1386,194 @@
     (function () {
       "use strict";
 
-      var STORAGE_KEY = "hangyeol_subscription_diagnostic_v1";
-      var CATEGORIES = ["전체", "OTT", "음악", "클라우드", "멤버십", "생필품 정기배송", "생산성·독서"];
-      var PRIORITIES = {
+      /* --- src/shared/offline-runtime.mjs --- */
+      function normalizeNonNegativeInt(value) {
+        const n = Number(value);
+        if (!Number.isFinite(n) || n < 0) return 0;
+        return Math.round(n);
+      }
+
+      function formatWon(value) {
+        return normalizeNonNegativeInt(value).toLocaleString("ko-KR");
+      }
+
+      function formatKRW(value) {
+        return `${formatWon(value)}원`;
+      }
+
+      function createStore(key, { fallback, parse, serialize, storage } = {}) {
+        const resolveStorage = () => {
+          if (storage !== undefined) return storage;
+          try {
+            return typeof window !== "undefined" ? window.localStorage : null;
+          } catch {
+            return null;
+          }
+        };
+
+        const getFallback = () => (typeof fallback === "function" ? fallback() : fallback);
+
+        return {
+          load() {
+            const store = resolveStorage();
+            if (!store || typeof store.getItem !== "function") {
+              return { data: getFallback(), fromStorage: false, recovered: false };
+            }
+
+            let raw = null;
+            try {
+              raw = store.getItem(key);
+            } catch {
+              return { data: getFallback(), fromStorage: false, recovered: true };
+            }
+
+            if (raw === null || raw === undefined || raw === "") {
+              return { data: getFallback(), fromStorage: false, recovered: false };
+            }
+
+            try {
+              const parsed = JSON.parse(raw);
+              if (typeof parse === "function") {
+                const sanitized = parse(parsed);
+                if (sanitized === null || sanitized === undefined) {
+                  return { data: getFallback(), fromStorage: false, recovered: true };
+                }
+                return { data: sanitized, fromStorage: true, recovered: false };
+              }
+              return { data: parsed, fromStorage: true, recovered: false };
+            } catch {
+              return { data: getFallback(), fromStorage: false, recovered: true };
+            }
+          },
+
+          save(value) {
+            const store = resolveStorage();
+            if (!store || typeof store.setItem !== "function") {
+              return { ok: false, error: new Error("storage unavailable") };
+            }
+            try {
+              const payload = typeof serialize === "function" ? serialize(value) : JSON.stringify(value);
+              const serialized = typeof payload === "string" ? payload : JSON.stringify(payload);
+              store.setItem(key, serialized);
+              return { ok: true };
+            } catch (error) {
+              return { ok: false, error };
+            }
+          }
+        };
+      }
+
+      async function copyText(text, { navigatorObj, documentObj } = {}) {
+        const value = String(text ?? "");
+        const nav = navigatorObj !== undefined
+          ? navigatorObj
+          : (typeof navigator !== "undefined" ? navigator : null);
+        const doc = documentObj !== undefined
+          ? documentObj
+          : (typeof document !== "undefined" ? document : null);
+
+        if (nav && nav.clipboard && typeof nav.clipboard.writeText === "function") {
+          try {
+            await nav.clipboard.writeText(value);
+            return { ok: true, method: "clipboard" };
+          } catch {
+            // Fall through to execCommand fallback.
+          }
+        }
+
+        if (!doc || typeof doc.createElement !== "function" || !doc.body) {
+          return { ok: false, method: "none" };
+        }
+
+        const ta = doc.createElement("textarea");
+        ta.value = value;
+        ta.setAttribute("readonly", "readonly");
+        ta.style.position = "fixed";
+        ta.style.top = "-9999px";
+        ta.style.left = "-9999px";
+        ta.style.opacity = "0";
+        doc.body.appendChild(ta);
+        try {
+          if (typeof ta.select === "function") ta.select();
+          const ok = typeof doc.execCommand === "function" ? Boolean(doc.execCommand("copy")) : false;
+          return { ok, method: ok ? "execCommand" : "none" };
+        } catch {
+          return { ok: false, method: "none" };
+        } finally {
+          if (ta.parentNode && typeof ta.parentNode.removeChild === "function") {
+            ta.parentNode.removeChild(ta);
+          } else if (typeof doc.body.removeChild === "function") {
+            doc.body.removeChild(ta);
+          }
+        }
+      }
+
+      function createToast(
+        elOrSelector,
+        {
+          activeClass = "show",
+          duration = 2200,
+          documentObj,
+          setTimeoutFn,
+          clearTimeoutFn
+        } = {}
+      ) {
+        const doc = documentObj !== undefined
+          ? documentObj
+          : (typeof document !== "undefined" ? document : null);
+        const schedule = setTimeoutFn || setTimeout;
+        const cancel = clearTimeoutFn || clearTimeout;
+        let timer = null;
+
+        const resolveEl = () => {
+          if (!elOrSelector) return null;
+          if (typeof elOrSelector === "string") {
+            return doc && typeof doc.querySelector === "function"
+              ? doc.querySelector(elOrSelector)
+              : null;
+          }
+          return elOrSelector;
+        };
+
+        const clearTimer = () => {
+          if (timer !== null) {
+            cancel(timer);
+            timer = null;
+          }
+        };
+
+        return {
+          show(message, customDuration) {
+            const el = resolveEl();
+            if (!el) return;
+            el.textContent = String(message ?? "");
+            el.classList.add(activeClass);
+            clearTimer();
+            const ms = customDuration !== undefined ? customDuration : duration;
+            timer = schedule(() => {
+              timer = null;
+              el.classList.remove(activeClass);
+            }, ms);
+          },
+
+          hide() {
+            clearTimer();
+            const el = resolveEl();
+            if (el) el.classList.remove(activeClass);
+          },
+
+          dispose() {
+            clearTimer();
+          }
+        };
+      }
+
+      /* --- src/apps/subscription-diagnostic/engine.mjs --- */
+      const SUBSCRIPTION_STORAGE_KEY = "hangyeol_subscription_diagnostic_v1";
+
+      const CATEGORIES = ["전체", "OTT", "음악", "클라우드", "멤버십", "생필품 정기배송", "생산성·독서"];
+
+      const PRIORITIES = {
         cancel: { label: "즉시 정리", desc: "사용 빈도 낮음·중복 결제" },
         family: { label: "가족 공유 확인", desc: "해지 전 사진·계정·수령자 확인" },
         keep: { label: "유지", desc: "핵심 생활·업무 필수 구독" }
@@ -1413,60 +1598,71 @@
         ];
       }
 
-      var state = {
-        items: [],
-        selectedCategory: "전체",
-        selectedPriorityFilter: "all",
-        lastSavedText: ""
-      };
+      function defaultMakeId() {
+        return "custom-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+      }
 
-      /* ---------- Pure Calculation Helpers ---------- */
-      function normalizeNumber(val) {
-        var n = Number(val);
-        if (!Number.isFinite(n) || n < 0) return 0;
-        return Math.round(n);
+      function normalizeSubscriptionItem(it, makeId = defaultMakeId) {
+        const src = it && typeof it === "object" ? it : {};
+        return {
+          id: String(src.id || makeId()),
+          name: String(src.name || "이름 없는 구독"),
+          category: CATEGORIES.indexOf(src.category) > 0 ? src.category : "생산성·독서",
+          amount: normalizeNonNegativeInt(src.amount),
+          cycle: src.cycle === "yearly" ? "yearly" : "monthly",
+          active: Boolean(src.active),
+          priority: PRIORITIES[src.priority] ? src.priority : "cancel",
+          done: Boolean(src.done),
+          memo: String(src.memo || ""),
+          isCustom: Boolean(src.isCustom)
+        };
+      }
+
+      function parseSubscriptionPayload(parsed, makeId = defaultMakeId) {
+        if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.items)) return null;
+        return {
+          items: parsed.items.map((it) => normalizeSubscriptionItem(it, makeId)),
+          savedAt: typeof parsed.savedAt === "string" ? parsed.savedAt : ""
+        };
       }
 
       function monthlyCost(item) {
-        var amt = normalizeNumber(item.amount);
-        return item.cycle === "yearly" ? Math.round(amt / 12) : amt;
+        const amt = normalizeNonNegativeInt(item && item.amount);
+        return item && item.cycle === "yearly" ? Math.round(amt / 12) : amt;
       }
 
       function annualCost(item) {
-        var amt = normalizeNumber(item.amount);
-        return item.cycle === "yearly" ? amt : amt * 12;
-      }
-
-      function formatKRW(num) {
-        return normalizeNumber(num).toLocaleString("ko-KR") + "원";
+        const amt = normalizeNonNegativeInt(item && item.amount);
+        return item && item.cycle === "yearly" ? amt : amt * 12;
       }
 
       function computeStats(items) {
-        var activeItems = items.filter(function (it) { return Boolean(it.active); });
-        var monthlyTotal = 0;
-        var annualTotal = 0;
-        var yearlyPayments = 0;
-        var byCategory = {};
-        var byPriority = {
+        const list = Array.isArray(items) ? items : [];
+        const activeItems = list.filter((it) => Boolean(it.active));
+        let monthlyTotal = 0;
+        let annualTotal = 0;
+        let yearlyPayments = 0;
+        const byCategory = {};
+        const byPriority = {
           cancel: { count: 0, monthly: 0, annual: 0, done: 0 },
           family: { count: 0, monthly: 0, annual: 0, done: 0 },
           keep: { count: 0, monthly: 0, annual: 0, done: 0 }
         };
-        var cloudCount = 0;
-        var deliveryCount = 0;
-        var mediaCount = 0;
-        var doneTotal = 0;
+        let cloudCount = 0;
+        let deliveryCount = 0;
+        let mediaCount = 0;
+        let doneTotal = 0;
 
-        activeItems.forEach(function (it) {
-          var m = monthlyCost(it);
-          var a = annualCost(it);
+        activeItems.forEach((it) => {
+          const m = monthlyCost(it);
+          const a = annualCost(it);
           monthlyTotal += m;
           annualTotal += a;
           yearlyPayments += it.cycle === "yearly" ? 1 : 12;
 
           byCategory[it.category] = (byCategory[it.category] || 0) + m;
 
-          var pKey = PRIORITIES[it.priority] ? it.priority : "cancel";
+          const pKey = PRIORITIES[it.priority] ? it.priority : "cancel";
           byPriority[pKey].count += 1;
           byPriority[pKey].monthly += m;
           byPriority[pKey].annual += a;
@@ -1480,8 +1676,8 @@
           if (it.category === "OTT" || it.category === "음악") mediaCount += 1;
         });
 
-        var riskCount = byPriority.cancel.count + byPriority.family.count;
-        var severity = "low";
+        const riskCount = byPriority.cancel.count + byPriority.family.count;
+        let severity = "low";
         if (annualTotal >= 1200000 || byPriority.cancel.count >= 3 || deliveryCount >= 2) {
           severity = "high";
         } else if (annualTotal >= 480000 || byPriority.cancel.count >= 1 || byPriority.family.count >= 2) {
@@ -1489,24 +1685,24 @@
         }
 
         return {
-          activeItems: activeItems,
+          activeItems,
           activeCount: activeItems.length,
-          monthlyTotal: monthlyTotal,
-          annualTotal: annualTotal,
-          yearlyPayments: yearlyPayments,
-          byCategory: byCategory,
-          byPriority: byPriority,
-          cloudCount: cloudCount,
-          deliveryCount: deliveryCount,
-          mediaCount: mediaCount,
-          doneTotal: doneTotal,
-          riskCount: riskCount,
-          severity: severity
+          monthlyTotal,
+          annualTotal,
+          yearlyPayments,
+          byCategory,
+          byPriority,
+          cloudCount,
+          deliveryCount,
+          mediaCount,
+          doneTotal,
+          riskCount,
+          severity
         };
       }
 
       function buildTracePoints(stats) {
-        var points = [];
+        const points = [];
         if (stats.activeCount === 0) {
           points.push("현재 체크된 활성 구독이 없습니다. 왼쪽 목록에서 이용 중인 항목을 선택하거나 직접 추가해 보세요.");
           return points;
@@ -1530,10 +1726,13 @@
         return points.slice(0, 5);
       }
 
-      function buildPlainTextReport(stats) {
-        var lines = [];
-        var now = new Date();
-        var dateStr = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+      function formatTimeHHMM(now = new Date()) {
+        return String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+      }
+
+      function buildPlainTextReport(stats, now = new Date()) {
+        const lines = [];
+        const dateStr = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
 
         lines.push("[한결 · 디지털 구독·유예 자가진단기 리포트]");
         lines.push("진단일: " + dateStr);
@@ -1546,20 +1745,20 @@
         lines.push("- 가족 공유·인수인계 확인 필요: " + stats.byPriority.family.count + "건 (연 " + formatKRW(stats.byPriority.family.annual) + ")");
         lines.push("");
         lines.push("■ 1년 방치 시 남는 디지털 흔적 리포트");
-        buildTracePoints(stats).forEach(function (pt, idx) {
+        buildTracePoints(stats).forEach((pt, idx) => {
           lines.push((idx + 1) + ". " + pt);
         });
         lines.push("");
         lines.push("■ 해지 우선순위 체크리스트");
-        ["cancel", "family", "keep"].forEach(function (pKey) {
-          var group = stats.activeItems.filter(function (it) { return it.priority === pKey; });
+        ["cancel", "family", "keep"].forEach((pKey) => {
+          const group = stats.activeItems.filter((it) => it.priority === pKey);
           lines.push("[" + PRIORITIES[pKey].label + " · " + group.length + "건]");
           if (group.length === 0) {
             lines.push("  - 해당 항목 없음");
           } else {
-            group.forEach(function (it) {
-              var mark = it.done ? "[완료]" : "[대기]";
-              var cycleStr = it.cycle === "yearly" ? "연 " + formatKRW(it.amount) : "월 " + formatKRW(it.amount);
+            group.forEach((it) => {
+              const mark = it.done ? "[완료]" : "[대기]";
+              const cycleStr = it.cycle === "yearly" ? "연 " + formatKRW(it.amount) : "월 " + formatKRW(it.amount);
               lines.push("  " + mark + " " + it.name + " (" + it.category + ", " + cycleStr + ")");
             });
           }
@@ -1569,608 +1768,564 @@
         return lines.join("\n");
       }
 
-      /* ---------- Storage (Safe try/catch) ---------- */
-      function formatTimeNow() {
-        var d = new Date();
-        return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
-      }
-
-      function saveState() {
-        try {
-          var payload = JSON.stringify({
-            items: state.items,
-            savedAt: formatTimeNow()
-          });
-          window.localStorage.setItem(STORAGE_KEY, payload);
-          state.lastSavedText = "기기 내부 자동 저장 · " + formatTimeNow();
-        } catch (err) {
-          state.lastSavedText = "현재 세션 메모리 저장 중";
-        }
-        updateSaveStatus();
-      }
-
-      function loadState() {
-        try {
-          var raw = window.localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            var parsed = JSON.parse(raw);
-            if (parsed && Array.isArray(parsed.items)) {
-              state.items = parsed.items.map(function (it) {
-                return {
-                  id: String(it.id || ("custom-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6))),
-                  name: String(it.name || "이름 없는 구독"),
-                  category: CATEGORIES.indexOf(it.category) > 0 ? it.category : "생산성·독서",
-                  amount: normalizeNumber(it.amount),
-                  cycle: it.cycle === "yearly" ? "yearly" : "monthly",
-                  active: Boolean(it.active),
-                  priority: PRIORITIES[it.priority] ? it.priority : "cancel",
-                  done: Boolean(it.done),
-                  memo: String(it.memo || ""),
-                  isCustom: Boolean(it.isCustom)
-                };
-              });
-              state.lastSavedText = parsed.savedAt ? ("기기 내부 저장 불러옴 · " + parsed.savedAt) : "기기 내부 자동 저장";
-              return;
+      function sortChecklistItems(activeItems, priorityFilter = "all") {
+        const orderMap = { cancel: 0, family: 1, keep: 2 };
+        return (Array.isArray(activeItems) ? activeItems : [])
+          .filter((it) => priorityFilter === "all" || it.priority === priorityFilter)
+          .sort((a, b) => {
+            if (orderMap[a.priority] !== orderMap[b.priority]) {
+              return orderMap[a.priority] - orderMap[b.priority];
             }
+            return annualCost(b) - annualCost(a);
+          });
+      }
+
+      function validateNewSubscriptionInput({ name, rawAmount, category, cycle, priority, memo }, makeId = defaultMakeId) {
+        const trimmedName = String(name ?? "").trim();
+        const trimmedAmt = String(rawAmount ?? "").trim();
+        if (!trimmedName) {
+          return { ok: false, field: "name", message: "서비스 또는 품목 이름을 입력해 주세요." };
+        }
+        const numAmt = Number(trimmedAmt);
+        if (trimmedAmt === "" || numAmt < 0 || !Number.isFinite(numAmt)) {
+          return { ok: false, field: "amount", message: "0원 이상의 올바른 금액을 입력해 주세요." };
+        }
+        return {
+          ok: true,
+          item: {
+            id: makeId(),
+            name: trimmedName,
+            category: CATEGORIES.indexOf(category) > 0 ? category : "생산성·독서",
+            amount: Math.round(numAmt),
+            cycle: cycle === "yearly" ? "yearly" : "monthly",
+            active: true,
+            priority: PRIORITIES[priority] ? priority : "cancel",
+            done: false,
+            memo: String(memo ?? "").trim(),
+            isCustom: true
           }
-        } catch (err) {
-          /* Ignore storage errors and fall back to defaults */
-        }
-        state.items = getDefaultItems();
-        state.lastSavedText = "기기 내부 자동 저장";
+        };
       }
 
-      /* ---------- UI Helpers ---------- */
-      var toastTimer = null;
-      function showToast(msg) {
-        var el = document.getElementById("toast");
-        if (!el) return;
-        el.textContent = msg;
-        el.classList.add("is-visible");
-        if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () {
-          el.classList.remove("is-visible");
-        }, 2600);
-      }
-
-      function updateSaveStatus() {
-        var el = document.getElementById("saveStatus");
-        if (el) el.textContent = state.lastSavedText;
-      }
-
-      function copyTextToClipboard(text) {
-        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-          navigator.clipboard.writeText(text).then(function () {
-            showToast("진단 결과 텍스트를 클립보드에 복사했습니다.");
-          }).catch(function () {
-            fallbackCopy(text);
-          });
-        } else {
-          fallbackCopy(text);
-        }
-      }
-
-      function fallbackCopy(text) {
-        var ta = document.createElement("textarea");
-        ta.value = text;
-        ta.setAttribute("readonly", "");
-        ta.style.position = "fixed";
-        ta.style.top = "-9999px";
-        document.body.appendChild(ta);
-        ta.select();
-        try {
-          var ok = document.execCommand("copy");
-          showToast(ok ? "진단 결과 텍스트를 클립보드에 복사했습니다." : "복사에 실패했습니다. 브라우저 권한을 확인해 주세요.");
-        } catch (e) {
-          showToast("복사에 실패했습니다. 직접 선택해 복사해 주세요.");
-        }
-        document.body.removeChild(ta);
-      }
-
-      /* ---------- Render Functions ---------- */
-      function renderCategoryTabs() {
-        var wrap = document.getElementById("catTabs");
-        wrap.innerHTML = "";
-        CATEGORIES.forEach(function (cat) {
-          var btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "cat-tab";
-          var count = cat === "전체"
-            ? state.items.length
-            : state.items.filter(function (it) { return it.category === cat; }).length;
-          btn.textContent = cat + " (" + count + ")";
-          btn.setAttribute("aria-pressed", state.selectedCategory === cat ? "true" : "false");
-          btn.addEventListener("click", function () {
-            state.selectedCategory = cat;
-            renderCategoryTabs();
-            renderSubList();
-          });
-          wrap.appendChild(btn);
-        });
-      }
-
-      function renderSubList() {
-        var list = document.getElementById("subList");
-        list.innerHTML = "";
-        var filtered = state.selectedCategory === "전체"
-          ? state.items
-          : state.items.filter(function (it) { return it.category === state.selectedCategory; });
-
-        var meta = document.getElementById("visibleMeta");
-        meta.textContent = filtered.length + "건 표시 중";
-
-        if (filtered.length === 0) {
-          var empty = document.createElement("div");
-          empty.className = "empty-state";
-          empty.textContent = "이 분류에 등록된 항목이 없습니다. 아래에서 새 항목을 추가해 보세요.";
-          list.appendChild(empty);
-          return;
-        }
-
-        filtered.forEach(function (item) {
-          var row = document.createElement("div");
-          row.className = "sub-row" + (item.active ? "" : " is-inactive");
-
-          /* Checkbox */
-          var checkWrap = document.createElement("div");
-          checkWrap.className = "check-wrap";
-          var cb = document.createElement("input");
-          cb.type = "checkbox";
-          cb.className = "check-input";
-          cb.checked = item.active;
-          cb.setAttribute("aria-label", item.name + " 이용 여부");
-          cb.addEventListener("change", function () {
-            item.active = cb.checked;
-            saveState();
-            renderAll();
-          });
-          checkWrap.appendChild(cb);
-
-          /* Main info + priority selector */
-          var main = document.createElement("div");
-          main.className = "sub-main";
-
-          var nameLine = document.createElement("div");
-          nameLine.className = "sub-name-line";
-          var nameSpan = document.createElement("span");
-          nameSpan.className = "sub-name";
-          nameSpan.textContent = item.name;
-          var catSpan = document.createElement("span");
-          catSpan.className = "sub-cat";
-          catSpan.textContent = item.category;
-          nameLine.appendChild(nameSpan);
-          nameLine.appendChild(catSpan);
-          main.appendChild(nameLine);
-
-          if (item.memo) {
-            var memoDiv = document.createElement("div");
-            memoDiv.className = "sub-memo";
-            memoDiv.textContent = item.memo;
-            main.appendChild(memoDiv);
-          }
-
-          var controls = document.createElement("div");
-          controls.className = "sub-controls-inline";
-          var prioGroup = document.createElement("div");
-          prioGroup.className = "prio-group";
-          prioGroup.setAttribute("role", "group");
-          prioGroup.setAttribute("aria-label", item.name + " 해지 우선순위");
-
-          ["cancel", "family", "keep"].forEach(function (pKey) {
-            var pBtn = document.createElement("button");
-            pBtn.type = "button";
-            pBtn.className = "prio-btn" + (item.priority === pKey ? " active-" + pKey : "");
-            pBtn.textContent = PRIORITIES[pKey].label;
-            pBtn.setAttribute("aria-pressed", item.priority === pKey ? "true" : "false");
-            pBtn.addEventListener("click", function () {
-              item.priority = pKey;
-              saveState();
-              renderAll();
-            });
-            prioGroup.appendChild(pBtn);
-          });
-          controls.appendChild(prioGroup);
-
-          if (item.isCustom) {
-            var delBtn = document.createElement("button");
-            delBtn.type = "button";
-            delBtn.className = "icon-del";
-            delBtn.textContent = "삭제";
-            delBtn.addEventListener("click", function () {
-              state.items = state.items.filter(function (x) { return x.id !== item.id; });
-              saveState();
-              renderAll();
-              showToast("'" + item.name + "' 항목을 삭제했습니다.");
-            });
-            controls.appendChild(delBtn);
-          }
-
-          main.appendChild(controls);
-
-          /* Price & cycle column */
-          var amountCol = document.createElement("div");
-          amountCol.className = "sub-amount-col";
-
-          var editor = document.createElement("div");
-          editor.className = "price-editor";
-          var pInput = document.createElement("input");
-          pInput.type = "number";
-          pInput.min = "0";
-          pInput.step = "100";
-          pInput.className = "price-input";
-          pInput.value = String(item.amount);
-          pInput.setAttribute("aria-label", item.name + " 결제 금액");
-          pInput.addEventListener("input", function () {
-            item.amount = normalizeNumber(pInput.value);
-            saveState();
-            updateDerivedOnly();
-          });
-
-          var unitSpan = document.createElement("span");
-          unitSpan.className = "price-unit";
-          unitSpan.textContent = "원";
-
-          var cycleBtn = document.createElement("button");
-          cycleBtn.type = "button";
-          cycleBtn.className = "cycle-toggle";
-          cycleBtn.textContent = item.cycle === "yearly" ? "연간" : "월간";
-          cycleBtn.title = "클릭하여 월간/연간 주기 전환";
-          cycleBtn.addEventListener("click", function () {
-            item.cycle = item.cycle === "yearly" ? "monthly" : "yearly";
-            saveState();
-            renderAll();
-          });
-
-          editor.appendChild(pInput);
-          editor.appendChild(unitSpan);
-          editor.appendChild(cycleBtn);
-
-          var annualHint = document.createElement("div");
-          annualHint.className = "sub-annual-hint";
-          annualHint.dataset.hintFor = item.id;
-          annualHint.textContent = item.cycle === "yearly"
-            ? ("월 환산 " + formatKRW(monthlyCost(item)))
-            : ("연 " + formatKRW(annualCost(item)));
-
-          amountCol.appendChild(editor);
-          amountCol.appendChild(annualHint);
-
-          row.appendChild(checkWrap);
-          row.appendChild(main);
-          row.appendChild(amountCol);
-          list.appendChild(row);
-        });
-      }
-
-      function renderSummaryAndReport(stats) {
-        document.getElementById("kpiMonthly").textContent = formatKRW(stats.monthlyTotal);
-        document.getElementById("kpiActiveCount").textContent = "이용 중 " + stats.activeCount + "건";
-        document.getElementById("kpiAnnual").textContent = formatKRW(stats.annualTotal);
-        document.getElementById("kpiYearlyPayments").textContent = "예상 결제 약 " + stats.yearlyPayments + "회/년";
-        document.getElementById("kpiSavingsAnnual").textContent = formatKRW(stats.byPriority.cancel.annual) + "/년";
-        document.getElementById("kpiSavingsMonthly").textContent = "월 " + formatKRW(stats.byPriority.cancel.monthly) + " · " + stats.byPriority.cancel.count + "건";
-        document.getElementById("kpiFamilyCount").textContent = stats.byPriority.family.count + "건";
-        document.getElementById("kpiFamilySub").textContent = "연 " + formatKRW(stats.byPriority.family.annual) + " · 계정 흔적 점검";
-
-        /* Severity tag & lead */
-        var tag = document.getElementById("severityTag");
-        var lead = document.getElementById("reportLead");
-        tag.className = "severity-tag severity-" + stats.severity;
-        if (stats.activeCount === 0) {
-          tag.textContent = "입력 대기";
-          lead.textContent = "활성화된 구독이 없습니다. 왼쪽에서 현재 이용 중인 자동 결제 항목을 체크해 주세요.";
-        } else if (stats.severity === "high") {
-          tag.textContent = "정리 시급";
-          lead.textContent = "1년 동안 그대로 두면 적지 않은 금액과 반복 배송·계정 흔적이 동시에 남습니다. 즉시 정리 대상부터 먼저 점검하는 편이 좋습니다.";
-        } else if (stats.severity === "mid") {
-          tag.textContent = "정리 권장";
-          lead.textContent = "생활에 필요한 구독과 정리 가능한 항목이 섞여 있습니다. 가족 공유 여부를 확인하고 중복 결제만 걷어내도 연간 지출이 크게 줄어듭니다.";
-        } else {
-          tag.textContent = "안정적 관리";
-          lead.textContent = "불필요한 자동 결제가 적은 편입니다. 클라우드와 필수 계정의 결제일·공유 범위만 가볍게 기록해 두면 충분합니다.";
-        }
-
-        document.getElementById("traceTotalCost").textContent = formatKRW(stats.annualTotal);
-        document.getElementById("traceRiskCount").textContent = stats.riskCount + "건";
-
-        var traceList = document.getElementById("traceList");
-        traceList.innerHTML = "";
-        buildTracePoints(stats).forEach(function (pt, idx) {
-          var li = document.createElement("li");
-          var num = document.createElement("span");
-          num.className = "trace-index";
-          num.textContent = String(idx + 1).padStart(2, "0");
-          var txt = document.createElement("span");
-          txt.textContent = pt;
-          li.appendChild(num);
-          li.appendChild(txt);
-          traceList.appendChild(li);
+      /* --- src/apps/subscription-diagnostic/view.mjs --- */
+      function initSubscriptionDiagnosticApp() {
+        const store = createStore(SUBSCRIPTION_STORAGE_KEY, {
+          fallback: () => ({ items: getDefaultItems(), savedAt: "" }),
+          parse: parseSubscriptionPayload
         });
 
-        /* Category breakdown bar chart */
-        document.getElementById("breakdownMeta").textContent = "월 " + formatKRW(stats.monthlyTotal);
-        var barList = document.getElementById("barList");
-        barList.innerHTML = "";
-        var entries = Object.keys(stats.byCategory).map(function (cat) {
-          return { cat: cat, val: stats.byCategory[cat] };
-        }).sort(function (a, b) { return b.val - a.val; });
-
-        if (entries.length === 0 || stats.monthlyTotal === 0) {
-          var empty = document.createElement("div");
-          empty.className = "empty-state";
-          empty.style.padding = "12px 0";
-          empty.textContent = "활성 구독 금액을 입력하면 분류별 비중이 표시됩니다.";
-          barList.appendChild(empty);
-        } else {
-          entries.forEach(function (e) {
-            var pct = Math.round((e.val / stats.monthlyTotal) * 100);
-            var wrap = document.createElement("div");
-            var top = document.createElement("div");
-            top.className = "bar-row-top";
-            var name = document.createElement("span");
-            name.className = "bar-cat-name";
-            name.textContent = e.cat;
-            var val = document.createElement("span");
-            val.className = "bar-cat-val";
-            val.textContent = formatKRW(e.val) + " (" + pct + "%)";
-            top.appendChild(name);
-            top.appendChild(val);
-
-            var track = document.createElement("div");
-            track.className = "bar-track";
-            var fill = document.createElement("div");
-            fill.className = "bar-fill";
-            fill.style.width = pct + "%";
-            track.appendChild(fill);
-
-            wrap.appendChild(top);
-            wrap.appendChild(track);
-            barList.appendChild(wrap);
-          });
-        }
-      }
-
-      function renderChecklist(stats) {
-        var grid = document.getElementById("prioSummaryGrid");
-        grid.innerHTML = "";
-
-        ["cancel", "family", "keep"].forEach(function (pKey) {
-          var info = stats.byPriority[pKey];
-          var card = document.createElement("button");
-          card.type = "button";
-          card.className = "prio-card";
-          var isSelected = state.selectedPriorityFilter === pKey;
-          card.setAttribute("aria-pressed", isSelected ? "true" : "false");
-          card.addEventListener("click", function () {
-            state.selectedPriorityFilter = (state.selectedPriorityFilter === pKey) ? "all" : pKey;
-            renderChecklist(computeStats(state.items));
-          });
-
-          var label = document.createElement("div");
-          label.className = "prio-card-label " + pKey;
-          var lText = document.createElement("span");
-          lText.textContent = PRIORITIES[pKey].label;
-          var lCount = document.createElement("span");
-          lCount.textContent = info.count + "건";
-          label.appendChild(lText);
-          label.appendChild(lCount);
-
-          var amount = document.createElement("div");
-          amount.className = "prio-card-amount";
-          amount.textContent = formatKRW(info.annual) + "/년";
-
-          var sub = document.createElement("div");
-          sub.className = "prio-card-sub";
-          sub.textContent = "월 " + formatKRW(info.monthly) + " · 완료 " + info.done + "/" + info.count;
-
-          card.appendChild(label);
-          card.appendChild(amount);
-          card.appendChild(sub);
-          grid.appendChild(card);
-        });
-
-        /* Progress */
-        var totalActive = stats.activeCount;
-        var pctDone = totalActive > 0 ? Math.round((stats.doneTotal / totalActive) * 100) : 0;
-        document.getElementById("progressText").textContent = stats.doneTotal + " / " + totalActive + "건 (" + pctDone + "%)";
-        document.getElementById("progressFill").style.width = pctDone + "%";
-
-        /* Table rows */
-        var orderMap = { cancel: 0, family: 1, keep: 2 };
-        var listItems = stats.activeItems.filter(function (it) {
-          return state.selectedPriorityFilter === "all" || it.priority === state.selectedPriorityFilter;
-        }).sort(function (a, b) {
-          if (orderMap[a.priority] !== orderMap[b.priority]) {
-            return orderMap[a.priority] - orderMap[b.priority];
-          }
-          return annualCost(b) - annualCost(a);
-        });
-
-        var listWrap = document.getElementById("checklistList");
-        listWrap.innerHTML = "";
-
-        if (listItems.length === 0) {
-          var empty = document.createElement("div");
-          empty.className = "empty-state";
-          empty.textContent = stats.activeCount === 0
-            ? "점검할 활성 구독이 없습니다. 위 목록에서 이용 중인 항목을 체크해 주세요."
-            : "선택한 분류에 해당하는 활성 항목이 없습니다. 분류 카드를 다시 눌러 전체 항목을 볼 수 있습니다.";
-          listWrap.appendChild(empty);
-          return;
-        }
-
-        listItems.forEach(function (it) {
-          var row = document.createElement("div");
-          row.className = "checklist-row" + (it.done ? " is-done" : "");
-
-          var cb = document.createElement("input");
-          cb.type = "checkbox";
-          cb.className = "check-input";
-          cb.checked = it.done;
-          cb.setAttribute("aria-label", it.name + " 점검 완료 표시");
-          cb.addEventListener("change", function () {
-            it.done = cb.checked;
-            saveState();
-            renderChecklist(computeStats(state.items));
-          });
-
-          var info = document.createElement("div");
-          var n = document.createElement("div");
-          n.className = "cl-name";
-          n.textContent = it.name;
-          var note = document.createElement("div");
-          note.className = "cl-note";
-          note.textContent = it.category + (it.memo ? " · " + it.memo : "");
-          info.appendChild(n);
-          info.appendChild(note);
-
-          var badgeCell = document.createElement("div");
-          badgeCell.className = "cl-badge-cell";
-          var badge = document.createElement("span");
-          badge.className = "cl-badge " + it.priority;
-          badge.textContent = PRIORITIES[it.priority].label;
-          badgeCell.appendChild(badge);
-
-          var hint = document.createElement("div");
-          hint.className = "cl-note cl-action-hint";
-          hint.textContent = PRIORITIES[it.priority].desc;
-
-          var price = document.createElement("div");
-          price.className = "cl-price";
-          price.textContent = formatKRW(annualCost(it)) + "/년";
-
-          row.appendChild(cb);
-          row.appendChild(info);
-          row.appendChild(badgeCell);
-          row.appendChild(hint);
-          row.appendChild(price);
-          listWrap.appendChild(row);
-        });
-      }
-
-      function updateDerivedOnly() {
-        var stats = computeStats(state.items);
-        state.items.forEach(function (it) {
-          var el = document.querySelector('[data-hint-for="' + it.id + '"]');
-          if (el) {
-            el.textContent = it.cycle === "yearly"
-              ? ("월 환산 " + formatKRW(monthlyCost(it)))
-              : ("연 " + formatKRW(annualCost(it)));
-          }
-        });
-        renderSummaryAndReport(stats);
-        renderChecklist(stats);
-      }
-
-      function renderAll() {
-        var stats = computeStats(state.items);
-        renderCategoryTabs();
-        renderSubList();
-        renderSummaryAndReport(stats);
-        renderChecklist(stats);
-      }
-
-      /* ---------- Event Wiring ---------- */
-      document.getElementById("addForm").addEventListener("submit", function (e) {
-        e.preventDefault();
-        var nameInput = document.getElementById("newName");
-        var catInput = document.getElementById("newCategory");
-        var amtInput = document.getElementById("newAmount");
-        var cycleInput = document.getElementById("newCycle");
-        var prioInput = document.getElementById("newPriority");
-        var memoInput = document.getElementById("newMemo");
-        var errEl = document.getElementById("formError");
-
-        var name = nameInput.value.trim();
-        var rawAmt = amtInput.value.trim();
-        if (!name) {
-          errEl.textContent = "서비스 또는 품목 이름을 입력해 주세요.";
-          nameInput.focus();
-          return;
-        }
-        if (rawAmt === "" || Number(rawAmt) < 0 || !Number.isFinite(Number(rawAmt))) {
-          errEl.textContent = "0원 이상의 올바른 금액을 입력해 주세요.";
-          amtInput.focus();
-          return;
-        }
-        errEl.textContent = "";
-
-        var newItem = {
-          id: "custom-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
-          name: name,
-          category: catInput.value,
-          amount: Math.round(Number(rawAmt)),
-          cycle: cycleInput.value === "yearly" ? "yearly" : "monthly",
-          active: true,
-          priority: PRIORITIES[prioInput.value] ? prioInput.value : "cancel",
-          done: false,
-          memo: memoInput.value.trim(),
-          isCustom: true
+        const loaded = store.load();
+        const state = {
+          items: loaded.data.items,
+          selectedCategory: "전체",
+          selectedPriorityFilter: "all",
+          lastSavedText: loaded.fromStorage
+            ? (loaded.data.savedAt ? ("기기 내부 저장 불러옴 · " + loaded.data.savedAt) : "기기 내부 자동 저장")
+            : "기기 내부 자동 저장"
         };
 
-        state.items.unshift(newItem);
-        state.selectedCategory = "전체";
-        nameInput.value = "";
-        amtInput.value = "";
-        memoInput.value = "";
-        saveState();
-        renderAll();
-        showToast("'" + newItem.name + "' 항목을 추가했습니다.");
-      });
+        const toast = createToast("#toast", { duration: 2600 });
 
-      function handleCopyReport() {
-        var stats = computeStats(state.items);
-        copyTextToClipboard(buildPlainTextReport(stats));
-      }
-      document.getElementById("copyReportTopBtn").addEventListener("click", handleCopyReport);
-      document.getElementById("copyReportSideBtn").addEventListener("click", handleCopyReport);
+        function updateSaveStatus() {
+          const el = document.getElementById("saveStatus");
+          if (el) el.textContent = state.lastSavedText;
+        }
 
-      var resetModal = document.getElementById("resetModal");
-      function openModal() {
-        resetModal.hidden = false;
-        document.getElementById("resetDefaultBtn").focus();
-      }
-      function closeModal() {
-        resetModal.hidden = true;
-      }
+        function saveState() {
+          const savedAt = formatTimeHHMM();
+          const res = store.save({
+            items: state.items,
+            savedAt
+          });
+          state.lastSavedText = res.ok
+            ? ("기기 내부 자동 저장 · " + savedAt)
+            : "현재 세션 메모리 저장 중";
+          updateSaveStatus();
+        }
 
-      document.getElementById("openResetModalBtn").addEventListener("click", openModal);
-      document.getElementById("cancelResetBtn").addEventListener("click", closeModal);
-      resetModal.addEventListener("click", function (e) {
-        if (e.target === resetModal) closeModal();
-      });
-      document.addEventListener("keydown", function (e) {
-        if (e.key === "Escape" && !resetModal.hidden) closeModal();
-      });
+        function renderCategoryTabs() {
+          const wrap = document.getElementById("catTabs");
+          wrap.innerHTML = "";
+          CATEGORIES.forEach(function (cat) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "cat-tab";
+            const count = cat === "전체"
+              ? state.items.length
+              : state.items.filter(function (it) { return it.category === cat; }).length;
+            btn.textContent = cat + " (" + count + ")";
+            btn.setAttribute("aria-pressed", state.selectedCategory === cat ? "true" : "false");
+            btn.addEventListener("click", function () {
+              state.selectedCategory = cat;
+              renderCategoryTabs();
+              renderSubList();
+            });
+            wrap.appendChild(btn);
+          });
+        }
 
-      document.getElementById("resetDefaultBtn").addEventListener("click", function () {
-        state.items = getDefaultItems();
-        state.selectedCategory = "전체";
-        state.selectedPriorityFilter = "all";
-        saveState();
-        renderAll();
-        closeModal();
-        showToast("기본 예시 항목으로 초기화했습니다.");
-      });
+        function renderSubList() {
+          const list = document.getElementById("subList");
+          list.innerHTML = "";
+          const filtered = state.selectedCategory === "전체"
+            ? state.items
+            : state.items.filter(function (it) { return it.category === state.selectedCategory; });
 
-      document.getElementById("resetEmptyBtn").addEventListener("click", function () {
-        state.items = getDefaultItems().map(function (it) {
-          it.active = false;
-          it.done = false;
-          return it;
+          const meta = document.getElementById("visibleMeta");
+          meta.textContent = filtered.length + "건 표시 중";
+
+          if (filtered.length === 0) {
+            const empty = document.createElement("div");
+            empty.className = "empty-state";
+            empty.textContent = "이 분류에 등록된 항목이 없습니다. 아래에서 새 항목을 추가해 보세요.";
+            list.appendChild(empty);
+            return;
+          }
+
+          filtered.forEach(function (item) {
+            const row = document.createElement("div");
+            row.className = "sub-row" + (item.active ? "" : " is-inactive");
+
+            const checkWrap = document.createElement("div");
+            checkWrap.className = "check-wrap";
+            const cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.className = "check-input";
+            cb.checked = item.active;
+            cb.setAttribute("aria-label", item.name + " 이용 여부");
+            cb.addEventListener("change", function () {
+              item.active = cb.checked;
+              saveState();
+              renderAll();
+            });
+            checkWrap.appendChild(cb);
+
+            const main = document.createElement("div");
+            main.className = "sub-main";
+
+            const nameLine = document.createElement("div");
+            nameLine.className = "sub-name-line";
+            const nameSpan = document.createElement("span");
+            nameSpan.className = "sub-name";
+            nameSpan.textContent = item.name;
+            const catSpan = document.createElement("span");
+            catSpan.className = "sub-cat";
+            catSpan.textContent = item.category;
+            nameLine.appendChild(nameSpan);
+            nameLine.appendChild(catSpan);
+            main.appendChild(nameLine);
+
+            if (item.memo) {
+              const memoDiv = document.createElement("div");
+              memoDiv.className = "sub-memo";
+              memoDiv.textContent = item.memo;
+              main.appendChild(memoDiv);
+            }
+
+            const controls = document.createElement("div");
+            controls.className = "sub-controls-inline";
+            const prioGroup = document.createElement("div");
+            prioGroup.className = "prio-group";
+            prioGroup.setAttribute("role", "group");
+            prioGroup.setAttribute("aria-label", item.name + " 해지 우선순위");
+
+            ["cancel", "family", "keep"].forEach(function (pKey) {
+              const pBtn = document.createElement("button");
+              pBtn.type = "button";
+              pBtn.className = "prio-btn" + (item.priority === pKey ? " active-" + pKey : "");
+              pBtn.textContent = PRIORITIES[pKey].label;
+              pBtn.setAttribute("aria-pressed", item.priority === pKey ? "true" : "false");
+              pBtn.addEventListener("click", function () {
+                item.priority = pKey;
+                saveState();
+                renderAll();
+              });
+              prioGroup.appendChild(pBtn);
+            });
+            controls.appendChild(prioGroup);
+
+            if (item.isCustom) {
+              const delBtn = document.createElement("button");
+              delBtn.type = "button";
+              delBtn.className = "icon-del";
+              delBtn.textContent = "삭제";
+              delBtn.addEventListener("click", function () {
+                state.items = state.items.filter(function (x) { return x.id !== item.id; });
+                saveState();
+                renderAll();
+                toast.show("'" + item.name + "' 항목을 삭제했습니다.");
+              });
+              controls.appendChild(delBtn);
+            }
+
+            main.appendChild(controls);
+
+            const amountCol = document.createElement("div");
+            amountCol.className = "sub-amount-col";
+
+            const editor = document.createElement("div");
+            editor.className = "price-editor";
+            const pInput = document.createElement("input");
+            pInput.type = "number";
+            pInput.min = "0";
+            pInput.step = "100";
+            pInput.className = "price-input";
+            pInput.value = String(item.amount);
+            pInput.setAttribute("aria-label", item.name + " 결제 금액");
+            pInput.addEventListener("input", function () {
+              item.amount = normalizeNonNegativeInt(pInput.value);
+              saveState();
+              updateDerivedOnly();
+            });
+
+            const unitSpan = document.createElement("span");
+            unitSpan.className = "price-unit";
+            unitSpan.textContent = "원";
+
+            const cycleBtn = document.createElement("button");
+            cycleBtn.type = "button";
+            cycleBtn.className = "cycle-toggle";
+            cycleBtn.textContent = item.cycle === "yearly" ? "연간" : "월간";
+            cycleBtn.title = "클릭하여 월간/연간 주기 전환";
+            cycleBtn.addEventListener("click", function () {
+              item.cycle = item.cycle === "yearly" ? "monthly" : "yearly";
+              saveState();
+              renderAll();
+            });
+
+            editor.appendChild(pInput);
+            editor.appendChild(unitSpan);
+            editor.appendChild(cycleBtn);
+
+            const annualHint = document.createElement("div");
+            annualHint.className = "sub-annual-hint";
+            annualHint.dataset.hintFor = item.id;
+            annualHint.textContent = item.cycle === "yearly"
+              ? ("월 환산 " + formatKRW(monthlyCost(item)))
+              : ("연 " + formatKRW(annualCost(item)));
+
+            amountCol.appendChild(editor);
+            amountCol.appendChild(annualHint);
+
+            row.appendChild(checkWrap);
+            row.appendChild(main);
+            row.appendChild(amountCol);
+            list.appendChild(row);
+          });
+        }
+
+        function renderSummaryAndReport(stats) {
+          document.getElementById("kpiMonthly").textContent = formatKRW(stats.monthlyTotal);
+          document.getElementById("kpiActiveCount").textContent = "이용 중 " + stats.activeCount + "건";
+          document.getElementById("kpiAnnual").textContent = formatKRW(stats.annualTotal);
+          document.getElementById("kpiYearlyPayments").textContent = "예상 결제 약 " + stats.yearlyPayments + "회/년";
+          document.getElementById("kpiSavingsAnnual").textContent = formatKRW(stats.byPriority.cancel.annual) + "/년";
+          document.getElementById("kpiSavingsMonthly").textContent = "월 " + formatKRW(stats.byPriority.cancel.monthly) + " · " + stats.byPriority.cancel.count + "건";
+          document.getElementById("kpiFamilyCount").textContent = stats.byPriority.family.count + "건";
+          document.getElementById("kpiFamilySub").textContent = "연 " + formatKRW(stats.byPriority.family.annual) + " · 계정 흔적 점검";
+
+          const tag = document.getElementById("severityTag");
+          const lead = document.getElementById("reportLead");
+          tag.className = "severity-tag severity-" + stats.severity;
+          if (stats.activeCount === 0) {
+            tag.textContent = "입력 대기";
+            lead.textContent = "활성화된 구독이 없습니다. 왼쪽에서 현재 이용 중인 자동 결제 항목을 체크해 주세요.";
+          } else if (stats.severity === "high") {
+            tag.textContent = "정리 시급";
+            lead.textContent = "1년 동안 그대로 두면 적지 않은 금액과 반복 배송·계정 흔적이 동시에 남습니다. 즉시 정리 대상부터 먼저 점검하는 편이 좋습니다.";
+          } else if (stats.severity === "mid") {
+            tag.textContent = "정리 권장";
+            lead.textContent = "생활에 필요한 구독과 정리 가능한 항목이 섞여 있습니다. 가족 공유 여부를 확인하고 중복 결제만 걷어내도 연간 지출이 크게 줄어듭니다.";
+          } else {
+            tag.textContent = "안정적 관리";
+            lead.textContent = "불필요한 자동 결제가 적은 편입니다. 클라우드와 필수 계정의 결제일·공유 범위만 가볍게 기록해 두면 충분합니다.";
+          }
+
+          document.getElementById("traceTotalCost").textContent = formatKRW(stats.annualTotal);
+          document.getElementById("traceRiskCount").textContent = stats.riskCount + "건";
+
+          const traceList = document.getElementById("traceList");
+          traceList.innerHTML = "";
+          buildTracePoints(stats).forEach(function (pt, idx) {
+            const li = document.createElement("li");
+            const num = document.createElement("span");
+            num.className = "trace-index";
+            num.textContent = String(idx + 1).padStart(2, "0");
+            const txt = document.createElement("span");
+            txt.textContent = pt;
+            li.appendChild(num);
+            li.appendChild(txt);
+            traceList.appendChild(li);
+          });
+
+          document.getElementById("breakdownMeta").textContent = "월 " + formatKRW(stats.monthlyTotal);
+          const barList = document.getElementById("barList");
+          barList.innerHTML = "";
+          const entries = Object.keys(stats.byCategory).map(function (cat) {
+            return { cat: cat, val: stats.byCategory[cat] };
+          }).sort(function (a, b) { return b.val - a.val; });
+
+          if (entries.length === 0 || stats.monthlyTotal === 0) {
+            const empty = document.createElement("div");
+            empty.className = "empty-state";
+            empty.style.padding = "12px 0";
+            empty.textContent = "활성 구독 금액을 입력하면 분류별 비중이 표시됩니다.";
+            barList.appendChild(empty);
+          } else {
+            entries.forEach(function (e) {
+              const pct = Math.round((e.val / stats.monthlyTotal) * 100);
+              const wrap = document.createElement("div");
+              const top = document.createElement("div");
+              top.className = "bar-row-top";
+              const name = document.createElement("span");
+              name.className = "bar-cat-name";
+              name.textContent = e.cat;
+              const val = document.createElement("span");
+              val.className = "bar-cat-val";
+              val.textContent = formatKRW(e.val) + " (" + pct + "%)";
+              top.appendChild(name);
+              top.appendChild(val);
+
+              const track = document.createElement("div");
+              track.className = "bar-track";
+              const fill = document.createElement("div");
+              fill.className = "bar-fill";
+              fill.style.width = pct + "%";
+              track.appendChild(fill);
+
+              wrap.appendChild(top);
+              wrap.appendChild(track);
+              barList.appendChild(wrap);
+            });
+          }
+        }
+
+        function renderChecklist(stats) {
+          const grid = document.getElementById("prioSummaryGrid");
+          grid.innerHTML = "";
+
+          ["cancel", "family", "keep"].forEach(function (pKey) {
+            const info = stats.byPriority[pKey];
+            const card = document.createElement("button");
+            card.type = "button";
+            card.className = "prio-card";
+            const isSelected = state.selectedPriorityFilter === pKey;
+            card.setAttribute("aria-pressed", isSelected ? "true" : "false");
+            card.addEventListener("click", function () {
+              state.selectedPriorityFilter = (state.selectedPriorityFilter === pKey) ? "all" : pKey;
+              renderChecklist(computeStats(state.items));
+            });
+
+            const label = document.createElement("div");
+            label.className = "prio-card-label " + pKey;
+            const lText = document.createElement("span");
+            lText.textContent = PRIORITIES[pKey].label;
+            const lCount = document.createElement("span");
+            lCount.textContent = info.count + "건";
+            label.appendChild(lText);
+            label.appendChild(lCount);
+
+            const amount = document.createElement("div");
+            amount.className = "prio-card-amount";
+            amount.textContent = formatKRW(info.annual) + "/년";
+
+            const sub = document.createElement("div");
+            sub.className = "prio-card-sub";
+            sub.textContent = "월 " + formatKRW(info.monthly) + " · 완료 " + info.done + "/" + info.count;
+
+            card.appendChild(label);
+            card.appendChild(amount);
+            card.appendChild(sub);
+            grid.appendChild(card);
+          });
+
+          const totalActive = stats.activeCount;
+          const pctDone = totalActive > 0 ? Math.round((stats.doneTotal / totalActive) * 100) : 0;
+          document.getElementById("progressText").textContent = stats.doneTotal + " / " + totalActive + "건 (" + pctDone + "%)";
+          document.getElementById("progressFill").style.width = pctDone + "%";
+
+          const listItems = sortChecklistItems(stats.activeItems, state.selectedPriorityFilter);
+          const listWrap = document.getElementById("checklistList");
+          listWrap.innerHTML = "";
+
+          if (listItems.length === 0) {
+            const empty = document.createElement("div");
+            empty.className = "empty-state";
+            empty.textContent = stats.activeCount === 0
+              ? "점검할 활성 구독이 없습니다. 위 목록에서 이용 중인 항목을 체크해 주세요."
+              : "선택한 분류에 해당하는 활성 항목이 없습니다. 분류 카드를 다시 눌러 전체 항목을 볼 수 있습니다.";
+            listWrap.appendChild(empty);
+            return;
+          }
+
+          listItems.forEach(function (it) {
+            const row = document.createElement("div");
+            row.className = "checklist-row" + (it.done ? " is-done" : "");
+
+            const cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.className = "check-input";
+            cb.checked = it.done;
+            cb.setAttribute("aria-label", it.name + " 점검 완료 표시");
+            cb.addEventListener("change", function () {
+              it.done = cb.checked;
+              saveState();
+              renderChecklist(computeStats(state.items));
+            });
+
+            const info = document.createElement("div");
+            const n = document.createElement("div");
+            n.className = "cl-name";
+            n.textContent = it.name;
+            const note = document.createElement("div");
+            note.className = "cl-note";
+            note.textContent = it.category + (it.memo ? " · " + it.memo : "");
+            info.appendChild(n);
+            info.appendChild(note);
+
+            const badgeCell = document.createElement("div");
+            badgeCell.className = "cl-badge-cell";
+            const badge = document.createElement("span");
+            badge.className = "cl-badge " + it.priority;
+            badge.textContent = PRIORITIES[it.priority].label;
+            badgeCell.appendChild(badge);
+
+            const hint = document.createElement("div");
+            hint.className = "cl-note cl-action-hint";
+            hint.textContent = PRIORITIES[it.priority].desc;
+
+            const price = document.createElement("div");
+            price.className = "cl-price";
+            price.textContent = formatKRW(annualCost(it)) + "/년";
+
+            row.appendChild(cb);
+            row.appendChild(info);
+            row.appendChild(badgeCell);
+            row.appendChild(hint);
+            row.appendChild(price);
+            listWrap.appendChild(row);
+          });
+        }
+
+        function updateDerivedOnly() {
+          const stats = computeStats(state.items);
+          state.items.forEach(function (it) {
+            const el = document.querySelector('[data-hint-for="' + it.id + '"]');
+            if (el) {
+              el.textContent = it.cycle === "yearly"
+                ? ("월 환산 " + formatKRW(monthlyCost(it)))
+                : ("연 " + formatKRW(annualCost(it)));
+            }
+          });
+          renderSummaryAndReport(stats);
+          renderChecklist(stats);
+        }
+
+        function renderAll() {
+          const stats = computeStats(state.items);
+          renderCategoryTabs();
+          renderSubList();
+          renderSummaryAndReport(stats);
+          renderChecklist(stats);
+        }
+
+        document.getElementById("addForm").addEventListener("submit", function (e) {
+          e.preventDefault();
+          const nameInput = document.getElementById("newName");
+          const catInput = document.getElementById("newCategory");
+          const amtInput = document.getElementById("newAmount");
+          const cycleInput = document.getElementById("newCycle");
+          const prioInput = document.getElementById("newPriority");
+          const memoInput = document.getElementById("newMemo");
+          const errEl = document.getElementById("formError");
+
+          const validation = validateNewSubscriptionInput({
+            name: nameInput.value,
+            rawAmount: amtInput.value,
+            category: catInput.value,
+            cycle: cycleInput.value,
+            priority: prioInput.value,
+            memo: memoInput.value
+          });
+
+          if (!validation.ok) {
+            errEl.textContent = validation.message;
+            (validation.field === "name" ? nameInput : amtInput).focus();
+            return;
+          }
+
+          errEl.textContent = "";
+          const newItem = validation.item;
+          state.items.unshift(newItem);
+          state.selectedCategory = "전체";
+          nameInput.value = "";
+          amtInput.value = "";
+          memoInput.value = "";
+          saveState();
+          renderAll();
+          toast.show("'" + newItem.name + "' 항목을 추가했습니다.");
         });
-        state.selectedCategory = "전체";
-        state.selectedPriorityFilter = "all";
-        saveState();
-        renderAll();
-        closeModal();
-        showToast("모든 체크와 직접 추가 항목을 비웠습니다.");
-      });
 
-      /* ---------- Init ---------- */
-      loadState();
-      updateSaveStatus();
-      renderAll();
+        function handleCopyReport() {
+          const stats = computeStats(state.items);
+          copyText(buildPlainTextReport(stats)).then(function (result) {
+            toast.show(
+              result.ok
+                ? "진단 결과 텍스트를 클립보드에 복사했습니다."
+                : "복사에 실패했습니다. 직접 선택해 복사해 주세요."
+            );
+          });
+        }
+        document.getElementById("copyReportTopBtn").addEventListener("click", handleCopyReport);
+        document.getElementById("copyReportSideBtn").addEventListener("click", handleCopyReport);
+
+        const resetModal = document.getElementById("resetModal");
+        function openModal() {
+          resetModal.hidden = false;
+          document.getElementById("resetDefaultBtn").focus();
+        }
+        function closeModal() {
+          resetModal.hidden = true;
+        }
+
+        document.getElementById("openResetModalBtn").addEventListener("click", openModal);
+        document.getElementById("cancelResetBtn").addEventListener("click", closeModal);
+        resetModal.addEventListener("click", function (e) {
+          if (e.target === resetModal) closeModal();
+        });
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape" && !resetModal.hidden) closeModal();
+        });
+
+        document.getElementById("resetDefaultBtn").addEventListener("click", function () {
+          state.items = getDefaultItems();
+          state.selectedCategory = "전체";
+          state.selectedPriorityFilter = "all";
+          saveState();
+          renderAll();
+          closeModal();
+          toast.show("기본 예시 항목으로 초기화했습니다.");
+        });
+
+        document.getElementById("resetEmptyBtn").addEventListener("click", function () {
+          state.items = getDefaultItems().map(function (it) {
+            it.active = false;
+            it.done = false;
+            return it;
+          });
+          state.selectedCategory = "전체";
+          state.selectedPriorityFilter = "all";
+          saveState();
+          renderAll();
+          closeModal();
+          toast.show("모든 체크와 직접 추가 항목을 비웠습니다.");
+        });
+
+        updateSaveStatus();
+        renderAll();
+      }
+
+      initSubscriptionDiagnosticApp();
     })();
   </script>
 </body>

@@ -48,6 +48,9 @@
   },
   "companionApps": [
     {
+      "slug": "table-cards",
+      "sourceDir": "src/apps/table-cards",
+      "bootstrap": "initTableCardsApp",
       "badge": "동반 미니앱 01",
       "meta": "무료 · 설치 없음",
       "title": "식탁 대화 카드 & 저녁 메뉴 룰렛",
@@ -60,6 +63,9 @@
       "localStorageKey": "hangyeol_table_app_v1"
     },
     {
+      "slug": "subscription-diagnostic",
+      "sourceDir": "src/apps/subscription-diagnostic",
+      "bootstrap": "initSubscriptionDiagnosticApp",
       "badge": "동반 미니앱 02",
       "meta": "무료 · 설치 없음",
       "title": "디지털 구독·유예 자가진단기",
@@ -72,6 +78,9 @@
       "localStorageKey": "hangyeol_subscription_diagnostic_v1"
     },
     {
+      "slug": "body-temp-tax",
+      "sourceDir": "src/apps/body-temp-tax",
+      "bootstrap": "initBodyTempTaxApp",
       "badge": "동반 미니앱 03",
       "meta": "무료 · 설치 없음",
       "title": "체온 세율 계산기",

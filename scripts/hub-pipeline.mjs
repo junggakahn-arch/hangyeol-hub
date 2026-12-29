@@ -570,6 +570,40 @@ ${previewBodyHtml.trimEnd()}
 `;
 }
 
+const INLINE_SCRIPT_MARKER = "<!-- INLINE_SCRIPT -->";
+
+export function bundleInlineScripts(modules, bootstrapCall) {
+  const sections = modules.map(({ label, code }) => {
+    if (/<\/script/i.test(code)) {
+      throw new Error(`[bundle] ${label}: contains forbidden </script sequence`);
+    }
+    if (/^\s*export\s+default\b/m.test(code)) {
+      throw new Error(`[bundle] ${label}: export default is not supported for inline bundling`);
+    }
+    if (/^\s*export\s*\{/m.test(code)) {
+      throw new Error(`[bundle] ${label}: export { ... } is not supported for inline bundling`);
+    }
+    if (/\bimport\s*\(/.test(code)) {
+      throw new Error(`[bundle] ${label}: dynamic import() is not supported for inline bundling`);
+    }
+
+    const stripped = code
+      .replace(/^import\s+[\s\S]*?\s+from\s+["'][^"']+["'];?\s*$/gm, "")
+      .replace(/^export\s+(?=(?:async\s+)?(?:function|const|let|var|class)\b)/gm, "")
+      .trim();
+
+    const indented = stripped
+      .split("\n")
+      .map((line) => (line.length > 0 ? `      ${line}` : ""))
+      .join("\n");
+
+    return `      /* --- ${label} --- */\n${indented}`;
+  });
+
+  const boot = bootstrapCall ? `\n\n      ${bootstrapCall}();` : "";
+  return `<script>\n    (function () {\n      "use strict";\n\n${sections.join("\n\n")}${boot}\n    })();\n  </script>`;
+}
+
 export function build(rootDir, { write = true } = {}) {
   const catalog = JSON.parse(fs.readFileSync(path.join(rootDir, "catalog.json"), "utf8"));
   const hubTokensCss = fs.readFileSync(path.join(rootDir, "src/shared/hub-tokens.css"), "utf8").trimEnd();
@@ -580,9 +614,36 @@ export function build(rootDir, { write = true } = {}) {
     [catalog.featuredPreview.previewFile]: renderPreviewHtml(catalog, hubTokensCss, previewBodyHtml),
   };
 
+  const appsToInline = catalog.companionApps.filter((app) => Boolean(app.sourceDir));
+  if (appsToInline.length > 0) {
+    const runtimeCode = fs.readFileSync(path.join(rootDir, "src/shared/offline-runtime.mjs"), "utf8");
+    for (const app of appsToInline) {
+      const templatePath = path.join(rootDir, app.sourceDir, "template.html");
+      const enginePath = path.join(rootDir, app.sourceDir, "engine.mjs");
+      const viewPath = path.join(rootDir, app.sourceDir, "view.mjs");
+      const templateHtml = fs.readFileSync(templatePath, "utf8");
+      if (!templateHtml.includes(INLINE_SCRIPT_MARKER)) {
+        throw new Error(`[build] ${app.sourceDir}/template.html missing ${INLINE_SCRIPT_MARKER} marker`);
+      }
+      const engineCode = fs.readFileSync(enginePath, "utf8");
+      const viewCode = fs.readFileSync(viewPath, "utf8");
+      const inlineScript = bundleInlineScripts(
+        [
+          { label: "src/shared/offline-runtime.mjs", code: runtimeCode },
+          { label: `${app.sourceDir}/engine.mjs`, code: engineCode },
+          { label: `${app.sourceDir}/view.mjs`, code: viewCode },
+        ],
+        app.bootstrap
+      );
+      outputs[app.file] = templateHtml.replace(INLINE_SCRIPT_MARKER, () => inlineScript);
+    }
+  }
+
   if (write) {
     for (const [relPath, content] of Object.entries(outputs)) {
-      fs.writeFileSync(path.join(rootDir, relPath), content, "utf8");
+      const dest = path.join(rootDir, relPath);
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.writeFileSync(dest, content, "utf8");
     }
   }
 
@@ -725,8 +786,22 @@ export function verify(rootDir) {
     }
   }
 
+  const listSourceFiles = (dir) => {
+    if (!fs.existsSync(dir)) return [];
+    const results = [];
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        results.push(...listSourceFiles(full));
+      } else if (/\.(?:mjs|js|html|css)$/i.test(entry.name)) {
+        results.push(full);
+      }
+    }
+    return results.sort();
+  };
   const scanTargets = [
     ...allHtmlFiles,
+    ...listSourceFiles(path.join(rootDir, "src")),
     catalogPath,
     path.join(rootDir, "GLOSSARY.md"),
     path.join(rootDir, "README.md"),
