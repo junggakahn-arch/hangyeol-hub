@@ -1,0 +1,19 @@
+name: Verify Hub
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run pipeline tests
+        run: node --test tests/*.test.mjs
+      - name: Verify hub build and QA gates
+        run: node scripts/hub-pipeline.mjs verify

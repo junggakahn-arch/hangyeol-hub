@@ -1,0 +1,88 @@
+{
+  "brand": {
+    "name": "한결",
+    "englishName": "Hangyeol",
+    "mark": "한",
+    "tagline": "소설 무료 맛보기 · 동반 미니앱",
+    "eyebrow": "한결 공식 무료 체험 허브",
+    "copyrightYear": 2026,
+    "aiDisclosure": "AI 도구와 협업하여 제작되었습니다."
+  },
+  "featuredPreview": {
+    "title": "3분 진료, 왕복 여섯 시간",
+    "displayTitle": "『3분 진료, 왕복 여섯 시간』",
+    "shortDisplayTitle": "『3분 진료』",
+    "badge": "1~3화 무료 공개",
+    "kicker": "New Release · Free Preview",
+    "sectionHeading": "신간 『3분 진료, 왕복 여섯 시간』 무료 맛보기",
+    "sectionSub": "1화부터 3화까지 무료로 공개합니다. (4~25화 완결편은 단행본에서 확인하실 수 있습니다.)",
+    "description": "새벽 네 시 사십 분 상행선 첫차, 파란 지퍼 파일철을 무릎에 올린 채 서울 대형병원으로 향하는 서연과 가족의 기록. 일원동 반지하 환자방 102호와 채혈 번호 312번으로 이어지는 초반 3화를 바로 읽어 보세요.",
+    "previewHeroSub": "새벽 첫차를 타고 서울 대형병원으로 향하는 지방 환자와 보호자의 여섯 시간, 그리고 의사와 마주 앉는 단 3분의 기록. 이 페이지에서는 1~3화까지 무료로 읽으실 수 있습니다.",
+    "previewFile": "3min-preview.html",
+    "previewBodyFile": "src/preview/3min-body.html",
+    "coverImage": "assets/01-dawn-train.jpg",
+    "coverAlt": "『3분 진료, 왕복 여섯 시간』 1화 삽화 — 새벽 첫차 대합실",
+    "chapters": [
+      { "id": "ch1", "label": "1화", "pill": "1화. 첫차와 파란 파일철" },
+      { "id": "ch2", "label": "2화", "pill": "2화. 반지하 102호의 보온병" },
+      { "id": "ch3", "label": "3화", "pill": "3화. 채혈 번호 312번" }
+    ],
+    "purchaseUrl": "https://junggakahn.gumroad.com/l/hangyeol-3min-consultation-kr",
+    "priceLabel": "$9",
+    "totalChaptersLabel": "4~25화",
+    "previewFooterNote": "본 작품의 등장인물과 사건은 창작된 가상의 이야기입니다."
+  },
+  "linkedUtility": {
+    "badge": "연계 생활 도구",
+    "meta": "0원 생활 미니앱 02",
+    "navLabel": "02 진료 수첩 ↗",
+    "heroLabel": "02. 3분 진료 수첩 열기 ↗",
+    "previewHeroLabel": "02. 3분 진료 수첩 무료로 쓰기 ↗",
+    "previewContinueLabel": "02. 3분 진료 수첩 열기 ↗",
+    "title": "3분 진료 수첩",
+    "workSubtitle": "『3분 진료, 왕복 여섯 시간』 연계 도구",
+    "description": "짧은 외래 진료 전 핵심 질문 3가지, 복용 약, 증상 메모를 미리 정리해 두는 참고용 진료 기록 수첩입니다.",
+    "footMeta": "외부 무료 웹앱 연결",
+    "ctaLabel": "진료 수첩 열기 ↗",
+    "url": "https://junggakahn-arch.github.io/zero-cost-miniapps/02-clinic-3min-notebook.html"
+  },
+  "companionApps": [
+    {
+      "badge": "동반 미니앱 01",
+      "meta": "무료 · 설치 없음",
+      "title": "식탁 대화 카드 & 저녁 메뉴 룰렛",
+      "workSubtitle": "『수저가 닿는 거리』 동반 웹앱",
+      "description": "오늘 저녁 메뉴를 룰렛으로 가볍게 고르고, 식탁에 앉아 나눌 따뜻한 대화 카드를 한 장씩 뽑아 보세요.",
+      "footMeta": "오프라인 작동 · localStorage",
+      "ctaLabel": "바로 열기 →",
+      "file": "apps/한결_식탁대화카드_저녁메뉴룰렛_미니앱_2026-12-28.html",
+      "expectedHeading": "식탁 대화 카드",
+      "localStorageKey": "hangyeol_table_app_v1"
+    },
+    {
+      "badge": "동반 미니앱 02",
+      "meta": "무료 · 설치 없음",
+      "title": "디지털 구독·유예 자가진단기",
+      "workSubtitle": "『죽은 사람의 구독료』 동반 웹앱",
+      "description": "매달 빠져나가는 OTT·클라우드·멤버십 구독료를 한눈에 점검하고 불필요한 고정 지출을 정리해 보세요.",
+      "footMeta": "오프라인 작동 · localStorage",
+      "ctaLabel": "바로 열기 →",
+      "file": "apps/한결_디지털구독_자가진단기_미니앱_2026-12-28.html",
+      "expectedHeading": "디지털 구독·유예 자가진단기",
+      "localStorageKey": "hangyeol_subscription_diagnostic_v1"
+    },
+    {
+      "badge": "동반 미니앱 03",
+      "meta": "무료 · 설치 없음",
+      "title": "체온 세율 계산기",
+      "workSubtitle": "『체온 세율』 동반 웹앱",
+      "description": "작품 속 세계관을 바탕으로 오늘의 마음 온도와 일상의 과세 구간을 가볍게 체험해 보는 인터랙티브 고지서 도구입니다.",
+      "footMeta": "오프라인 작동 · localStorage",
+      "ctaLabel": "바로 열기 →",
+      "file": "apps/한결_체온세율_계산기_미니앱_2026-12-28.html",
+      "expectedHeading": "체온 세율 계산기",
+      "localStorageKey": "hangyeol_body_temp_tax_v1"
+    }
+  ],
+  "previewFontStorageKey": "hangyeol_preview_fontsize"
+}
