@@ -1,0 +1,16 @@
+    :root {
+      --bg: #faf7f2;
+      --paper: #ffffff;
+      --ink: #1e242b;
+      --muted: #5a6672;
+      --line: #e6dfd4;
+      --blue: #234e70;
+      --blue-deep: #183852;
+      --blue-soft: #eef4f9;
+      --warm: #9a4b2c;
+      --warm-soft: #fdf3ee;
+      --accent: var(--warm);
+      --accent-soft: var(--warm-soft);
+      --radius: 20px;
+      --shadow: 0 12px 34px rgba(30, 36, 43, .06);
+    }
