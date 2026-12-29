@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import vm from "node:vm";
 import { fileURLToPath } from "node:url";
-import { build, encodeRepoPath, verify } from "../scripts/hub-pipeline.mjs";
+import { build, bundleInlineScripts, encodeRepoPath, verify } from "../scripts/hub-pipeline.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -203,3 +204,88 @@ test("verify passes on real hangyeol-hub repository", () => {
   const res = verify(REPO_ROOT);
   assert.equal(res.ok, true, res.errors.join("\n"));
 });
+
+test("bundleInlineScripts strips single/multi-line import and export and rejects unsafe constructs", () => {
+  const bundled = bundleInlineScripts(
+    [
+      {
+        label: "a.mjs",
+        code: "import { foo } from './x.mjs';\nexport const VAL = 42;\nexport function add(a, b) { return a + b; }\n"
+      },
+      {
+        label: "b.mjs",
+        code: "import {\n  VAL,\n  add\n} from './a.mjs';\nexport async function run() { return add(VAL, 1); }\n"
+      }
+    ],
+    "run"
+  );
+  assert.ok(!/^import\s/m.test(bundled));
+  assert.ok(!/^export\s/m.test(bundled));
+  assert.ok(bundled.includes("run();"));
+
+  const scriptMatch = bundled.match(/<script>([\s\S]*?)<\/script>/);
+  assert.ok(scriptMatch);
+  assert.doesNotThrow(() => new vm.Script(scriptMatch[1]));
+
+  assert.throws(
+    () => bundleInlineScripts([{ label: "bad.mjs", code: "const s = '</script>';" }]),
+    /<\/script/i
+  );
+  assert.throws(
+    () => bundleInlineScripts([{ label: "bad.mjs", code: "export default 1;" }]),
+    /export default/
+  );
+});
+
+test("verify detects build drift on hand-edited inlined apps/*.html", () => {
+  const dir = makeFixture((d, appRel) => {
+    const catalogPath = path.join(d, "catalog.json");
+    const catalog = JSON.parse(fs.readFileSync(catalogPath, "utf8"));
+    catalog.companionApps[0].sourceDir = "src/apps/demo";
+    catalog.companionApps[0].bootstrap = "initDemo";
+    fs.writeFileSync(catalogPath, JSON.stringify(catalog, null, 2), "utf8");
+
+    fs.mkdirSync(path.join(d, "src/apps/demo"), { recursive: true });
+    fs.writeFileSync(path.join(d, "src/shared/offline-runtime.mjs"), "export function helper() { return 1; }\n", "utf8");
+    fs.writeFileSync(
+      path.join(d, "src/apps/demo/template.html"),
+      "<!DOCTYPE html><html><body><h1>테스트 미니앱</h1><!-- INLINE_SCRIPT --></body></html>\n",
+      "utf8"
+    );
+    fs.writeFileSync(
+      path.join(d, "src/apps/demo/engine.mjs"),
+      "export const KEY = 'hangyeol_test_v1';\n",
+      "utf8"
+    );
+    fs.writeFileSync(
+      path.join(d, "src/apps/demo/view.mjs"),
+      "import { helper } from '../../shared/offline-runtime.mjs';\nimport { KEY } from './engine.mjs';\nexport function initDemo() { return [KEY, helper()]; }\n",
+      "utf8"
+    );
+
+    build(d, { write: true });
+    const appPath = path.join(d, appRel);
+    fs.writeFileSync(appPath, fs.readFileSync(appPath, "utf8") + "<!-- hand edit -->\n", "utf8");
+  });
+
+  try {
+    const res = verify(dir);
+    assert.equal(res.ok, false);
+    assert.ok(res.errors.some((e) => e.includes("[build-drift]") && e.includes("apps/")));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("all 3 real built companion mini-apps compile cleanly via vm.Script and do not leak window.__latestBillText", () => {
+  const catalog = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "catalog.json"), "utf8"));
+  assert.equal(catalog.companionApps.length, 3);
+  for (const app of catalog.companionApps) {
+    const html = fs.readFileSync(path.join(REPO_ROOT, app.file), "utf8");
+    const matches = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+    assert.equal(matches.length, 1, `${app.file}: expected exactly 1 inline <script>`);
+    assert.doesNotThrow(() => new vm.Script(matches[0][1], { filename: app.file }));
+    assert.equal(html.includes("window.__latestBillText"), false, `${app.file}: should not leak window.__latestBillText`);
+  }
+});
+

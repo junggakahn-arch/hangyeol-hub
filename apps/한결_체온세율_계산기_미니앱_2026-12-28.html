@@ -1097,20 +1097,203 @@
 
   <script>
     (function () {
-      'use strict';
+      "use strict";
 
+      /* --- src/shared/offline-runtime.mjs --- */
+      function normalizeNonNegativeInt(value) {
+        const n = Number(value);
+        if (!Number.isFinite(n) || n < 0) return 0;
+        return Math.round(n);
+      }
+
+      function formatWon(value) {
+        return normalizeNonNegativeInt(value).toLocaleString("ko-KR");
+      }
+
+      function formatKRW(value) {
+        return `${formatWon(value)}원`;
+      }
+
+      function createStore(key, { fallback, parse, serialize, storage } = {}) {
+        const resolveStorage = () => {
+          if (storage !== undefined) return storage;
+          try {
+            return typeof window !== "undefined" ? window.localStorage : null;
+          } catch {
+            return null;
+          }
+        };
+
+        const getFallback = () => (typeof fallback === "function" ? fallback() : fallback);
+
+        return {
+          load() {
+            const store = resolveStorage();
+            if (!store || typeof store.getItem !== "function") {
+              return { data: getFallback(), fromStorage: false, recovered: false };
+            }
+
+            let raw = null;
+            try {
+              raw = store.getItem(key);
+            } catch {
+              return { data: getFallback(), fromStorage: false, recovered: true };
+            }
+
+            if (raw === null || raw === undefined || raw === "") {
+              return { data: getFallback(), fromStorage: false, recovered: false };
+            }
+
+            try {
+              const parsed = JSON.parse(raw);
+              if (typeof parse === "function") {
+                const sanitized = parse(parsed);
+                if (sanitized === null || sanitized === undefined) {
+                  return { data: getFallback(), fromStorage: false, recovered: true };
+                }
+                return { data: sanitized, fromStorage: true, recovered: false };
+              }
+              return { data: parsed, fromStorage: true, recovered: false };
+            } catch {
+              return { data: getFallback(), fromStorage: false, recovered: true };
+            }
+          },
+
+          save(value) {
+            const store = resolveStorage();
+            if (!store || typeof store.setItem !== "function") {
+              return { ok: false, error: new Error("storage unavailable") };
+            }
+            try {
+              const payload = typeof serialize === "function" ? serialize(value) : JSON.stringify(value);
+              const serialized = typeof payload === "string" ? payload : JSON.stringify(payload);
+              store.setItem(key, serialized);
+              return { ok: true };
+            } catch (error) {
+              return { ok: false, error };
+            }
+          }
+        };
+      }
+
+      async function copyText(text, { navigatorObj, documentObj } = {}) {
+        const value = String(text ?? "");
+        const nav = navigatorObj !== undefined
+          ? navigatorObj
+          : (typeof navigator !== "undefined" ? navigator : null);
+        const doc = documentObj !== undefined
+          ? documentObj
+          : (typeof document !== "undefined" ? document : null);
+
+        if (nav && nav.clipboard && typeof nav.clipboard.writeText === "function") {
+          try {
+            await nav.clipboard.writeText(value);
+            return { ok: true, method: "clipboard" };
+          } catch {
+            // Fall through to execCommand fallback.
+          }
+        }
+
+        if (!doc || typeof doc.createElement !== "function" || !doc.body) {
+          return { ok: false, method: "none" };
+        }
+
+        const ta = doc.createElement("textarea");
+        ta.value = value;
+        ta.setAttribute("readonly", "readonly");
+        ta.style.position = "fixed";
+        ta.style.top = "-9999px";
+        ta.style.left = "-9999px";
+        ta.style.opacity = "0";
+        doc.body.appendChild(ta);
+        try {
+          if (typeof ta.select === "function") ta.select();
+          const ok = typeof doc.execCommand === "function" ? Boolean(doc.execCommand("copy")) : false;
+          return { ok, method: ok ? "execCommand" : "none" };
+        } catch {
+          return { ok: false, method: "none" };
+        } finally {
+          if (ta.parentNode && typeof ta.parentNode.removeChild === "function") {
+            ta.parentNode.removeChild(ta);
+          } else if (typeof doc.body.removeChild === "function") {
+            doc.body.removeChild(ta);
+          }
+        }
+      }
+
+      function createToast(
+        elOrSelector,
+        {
+          activeClass = "show",
+          duration = 2200,
+          documentObj,
+          setTimeoutFn,
+          clearTimeoutFn
+        } = {}
+      ) {
+        const doc = documentObj !== undefined
+          ? documentObj
+          : (typeof document !== "undefined" ? document : null);
+        const schedule = setTimeoutFn || setTimeout;
+        const cancel = clearTimeoutFn || clearTimeout;
+        let timer = null;
+
+        const resolveEl = () => {
+          if (!elOrSelector) return null;
+          if (typeof elOrSelector === "string") {
+            return doc && typeof doc.querySelector === "function"
+              ? doc.querySelector(elOrSelector)
+              : null;
+          }
+          return elOrSelector;
+        };
+
+        const clearTimer = () => {
+          if (timer !== null) {
+            cancel(timer);
+            timer = null;
+          }
+        };
+
+        return {
+          show(message, customDuration) {
+            const el = resolveEl();
+            if (!el) return;
+            el.textContent = String(message ?? "");
+            el.classList.add(activeClass);
+            clearTimer();
+            const ms = customDuration !== undefined ? customDuration : duration;
+            timer = schedule(() => {
+              timer = null;
+              el.classList.remove(activeClass);
+            }, ms);
+          },
+
+          hide() {
+            clearTimer();
+            const el = resolveEl();
+            if (el) el.classList.remove(activeClass);
+          },
+
+          dispose() {
+            clearTimer();
+          }
+        };
+      }
+
+      /* --- src/apps/body-temp-tax/engine.mjs --- */
+      const BODY_TEMP_STORAGE_KEY = "hangyeol_body_temp_tax_v1";
       const THRESHOLD_TEMP = 27.0;
       const RATE_PER_DEGREE_HOUR = 1000;
       const SHELTER_LIMIT_MIN = 90;
       const WASTE_HEAT_REBATE_RATE = 0.25;
-      const STORAGE_KEY = 'hangyeol_body_temp_tax_v1';
 
       const SPACE_DEFS = [
-        { id: 'room',   name: '방',     code: 'RM-01', minTemp: 18.0, maxTemp: 36.0, isShelter: false },
-        { id: 'store',  name: '편의점', code: 'CV-04', minTemp: 18.0, maxTemp: 32.0, isShelter: true  },
-        { id: 'roof',   name: '옥상',   code: 'RF-05', minTemp: 20.0, maxTemp: 40.0, isShelter: false },
-        { id: 'bus',    name: '버스',   code: 'BS-12', minTemp: 18.0, maxTemp: 34.0, isShelter: false },
-        { id: 'office', name: '사무실', code: 'OF-28', minTemp: 18.0, maxTemp: 32.0, isShelter: false }
+        { id: "room",   name: "방",     code: "RM-01", minTemp: 18.0, maxTemp: 36.0, isShelter: false },
+        { id: "store",  name: "편의점", code: "CV-04", minTemp: 18.0, maxTemp: 32.0, isShelter: true  },
+        { id: "roof",   name: "옥상",   code: "RF-05", minTemp: 20.0, maxTemp: 40.0, isShelter: false },
+        { id: "bus",    name: "버스",   code: "BS-12", minTemp: 18.0, maxTemp: 34.0, isShelter: false },
+        { id: "office", name: "사무실", code: "OF-28", minTemp: 18.0, maxTemp: 32.0, isShelter: false }
       ];
 
       const PRESETS = {
@@ -1149,59 +1332,60 @@
         }
       };
 
-      const defaultState = () => ({
-        preset: 'officeDay',
-        shelterRule: PRESETS.officeDay.shelterRule,
-        wasteHeatBonus: PRESETS.officeDay.wasteHeatBonus,
-        hideZero: false,
-        spaces: JSON.parse(JSON.stringify(PRESETS.officeDay.spaces))
-      });
+      function createDefaultBodyTempState() {
+        return {
+          preset: "officeDay",
+          shelterRule: PRESETS.officeDay.shelterRule,
+          wasteHeatBonus: PRESETS.officeDay.wasteHeatBonus,
+          hideZero: false,
+          spaces: JSON.parse(JSON.stringify(PRESETS.officeDay.spaces))
+        };
+      }
 
-      function loadState() {
-        try {
-          const raw = window.localStorage.getItem(STORAGE_KEY);
-          if (!raw) return defaultState();
-          const parsed = JSON.parse(raw);
-          if (!parsed || !parsed.spaces) return defaultState();
-          const base = defaultState();
-          base.preset = typeof parsed.preset === 'string' ? parsed.preset : '';
-          base.shelterRule = Boolean(parsed.shelterRule);
-          base.wasteHeatBonus = Boolean(parsed.wasteHeatBonus);
-          base.hideZero = Boolean(parsed.hideZero);
-          SPACE_DEFS.forEach((def) => {
-            const item = parsed.spaces[def.id];
-            if (item) {
-              const mins = Number(item.minutes);
-              const tmp = Number(item.temp);
-              if (Number.isFinite(mins)) base.spaces[def.id].minutes = Math.max(0, Math.min(720, Math.round(mins)));
-              if (Number.isFinite(tmp)) base.spaces[def.id].temp = Math.max(def.minTemp, Math.min(def.maxTemp, Math.round(tmp * 10) / 10));
+      function parseBodyTempState(parsed) {
+        if (!parsed || typeof parsed !== "object" || !parsed.spaces || typeof parsed.spaces !== "object") {
+          return null;
+        }
+        const base = createDefaultBodyTempState();
+        base.preset = typeof parsed.preset === "string" ? parsed.preset : "";
+        base.shelterRule = Boolean(parsed.shelterRule);
+        base.wasteHeatBonus = Boolean(parsed.wasteHeatBonus);
+        base.hideZero = Boolean(parsed.hideZero);
+        SPACE_DEFS.forEach((def) => {
+          const item = parsed.spaces[def.id];
+          if (item && typeof item === "object") {
+            const mins = Number(item.minutes);
+            const tmp = Number(item.temp);
+            if (Number.isFinite(mins)) {
+              base.spaces[def.id].minutes = Math.max(0, Math.min(720, Math.round(mins)));
             }
-          });
-          return base;
-        } catch (err) {
-          return defaultState();
-        }
+            if (Number.isFinite(tmp)) {
+              base.spaces[def.id].temp = Math.max(def.minTemp, Math.min(def.maxTemp, Math.round(tmp * 10) / 10));
+            }
+          }
+        });
+        return base;
       }
-
-      function saveState() {
-        try {
-          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (err) {
-          // 저장 불가 환경 무시
-        }
-      }
-
-      let state = loadState();
-
-      const formatWon = (n) => Math.round(n).toLocaleString('ko-KR');
 
       function formatDuration(minutes) {
-        const m = Math.max(0, Math.round(minutes));
+        const num = Number(minutes);
+        const m = Number.isFinite(num) ? Math.max(0, Math.round(num)) : 0;
         const h = Math.floor(m / 60);
         const rem = m % 60;
         if (h === 0) return `${rem}분`;
         if (rem === 0) return `${h}시간`;
         return `${h}시간 ${rem}분`;
+      }
+
+      function tempToX(temp) {
+        const min = 18.0;
+        const max = 40.0;
+        const left = 24;
+        const right = 616;
+        const num = Number(temp);
+        const safe = Number.isFinite(num) ? num : THRESHOLD_TEMP;
+        const clamped = Math.max(min, Math.min(max, safe));
+        return left + ((clamped - min) / (max - min)) * (right - left);
       }
 
       function calculateReport(currentState) {
@@ -1223,39 +1407,39 @@
 
           let taxableMinutes = 0;
           let exemptHere = minutes;
-          let status = 'exempt';
-          let reason = '27.0℃ 이상 면세';
+          let status = "exempt";
+          let reason = "27.0℃ 이상 면세";
 
           if (minutes === 0) {
-            status = 'zero';
-            reason = '체류 없음';
+            status = "zero";
+            reason = "체류 없음";
           } else if (delta <= 0) {
-            status = 'exempt';
-            reason = '27.0℃ 이상 면세';
+            status = "exempt";
+            reason = "27.0℃ 이상 면세";
           } else if (def.isShelter) {
             if (minutes <= SHELTER_LIMIT_MIN) {
               taxableMinutes = 0;
               exemptHere = minutes;
-              status = minutes >= 80 ? 'warn' : 'exempt';
+              status = minutes >= 80 ? "warn" : "exempt";
               reason = minutes === SHELTER_LIMIT_MIN
-                ? '공공 쉼터 90분 한도 도달(면세)'
+                ? "공공 쉼터 90분 한도 도달(면세)"
                 : `공공 쉼터 면세 (${SHELTER_LIMIT_MIN - minutes}분 남음)`;
             } else if (currentState.shelterRule) {
               taxableMinutes = minutes;
               exemptHere = 0;
-              status = 'tax';
+              status = "tax";
               retroactiveTriggered = true;
               reason = `90분 초과 역청구 (${minutes}분 전체 과세)`;
             } else {
               taxableMinutes = minutes - SHELTER_LIMIT_MIN;
               exemptHere = SHELTER_LIMIT_MIN;
-              status = 'tax';
+              status = "tax";
               reason = `완화 기준 (90분 면세 · ${taxableMinutes}분 과세)`;
             }
           } else {
             taxableMinutes = minutes;
             exemptHere = 0;
-            status = 'tax';
+            status = "tax";
             reason = `기준선 대비 -${delta.toFixed(1)}℃`;
           }
 
@@ -1283,20 +1467,20 @@
         const rebate = currentState.wasteHeatBonus ? Math.round(subtotal * WASTE_HEAT_REBATE_RATE) : 0;
         const finalTotal = Math.max(0, subtotal - rebate);
 
-        let stampText = '과세 확정';
+        let stampText = "과세 확정";
         let stampExempt = false;
         if (finalTotal === 0) {
-          stampText = '전액 면세';
+          stampText = "전액 면세";
           stampExempt = true;
         } else if (exemptMinutes > 0) {
-          stampText = '부분 면세';
+          stampText = "부분 면세";
         }
 
-        let calloutText = '';
+        let calloutText = "";
         if (finalTotal === 0) {
-          calloutText = '오늘 하루 모든 체류 구간이 27.0℃ 면세선 이상이거나 공공 쉼터 90분 한도 안에 있습니다. 청구 세액은 0원입니다.';
+          calloutText = "오늘 하루 모든 체류 구간이 27.0℃ 면세선 이상이거나 공공 쉼터 90분 한도 안에 있습니다. 청구 세액은 0원입니다.";
         } else if (retroactiveTriggered) {
-          calloutText = `편의점 체류가 90분을 넘어 역청구가 발동됐습니다. 89~90분 안에 나가면 편의점 세액을 아낄 수 있습니다.`;
+          calloutText = "편의점 체류가 90분을 넘어 역청구가 발동됐습니다. 89~90분 안에 나가면 편의점 세액을 아낄 수 있습니다.";
         } else if (currentState.wasteHeatBonus) {
           calloutText = `폐열 환류 보너스 25%가 적용되어 ${formatWon(rebate)}원이 감면되었습니다. 감면 전 세액은 ${formatWon(subtotal)}원입니다.`;
         } else {
@@ -1319,404 +1503,371 @@
         };
       }
 
-      function tempToX(temp) {
-        const min = 18.0;
-        const max = 40.0;
-        const left = 24;
-        const right = 616;
-        const clamped = Math.max(min, Math.min(max, temp));
-        return left + ((clamped - min) / (max - min)) * (right - left);
-      }
-
-      function buildSpaceControls() {
-        const listEl = document.getElementById('spaceList');
-        listEl.innerHTML = '';
-
-        SPACE_DEFS.forEach((def) => {
-          const entry = state.spaces[def.id];
-          const card = document.createElement('div');
-          card.className = 'space-card';
-          card.id = `card-${def.id}`;
-
-          card.innerHTML = `
-            <div class="space-top">
-              <div class="space-name-group">
-                <span class="space-code">${def.code}</span>
-                <span class="space-name">${def.name}</span>
-              </div>
-              <span class="space-badge badge-exempt" id="badge-${def.id}">면세</span>
-            </div>
-
-            <div class="slider-grid">
-              <div class="control-group">
-                <div class="control-label">
-                  <label for="min-${def.id}">체류 시간</label>
-                  <span class="control-readout" id="minVal-${def.id}">${formatDuration(entry.minutes)}</span>
-                </div>
-                <input
-                  type="range"
-                  id="min-${def.id}"
-                  min="0"
-                  max="720"
-                  step="${def.isShelter ? 1 : 5}"
-                  value="${entry.minutes}"
-                  data-space="${def.id}"
-                  data-field="minutes"
-                >
-              </div>
-
-              <div class="control-group">
-                <div class="control-label">
-                  <label for="temp-${def.id}">설정 · 체감 온도</label>
-                  <span class="control-readout" id="tempVal-${def.id}">${entry.temp.toFixed(1)}℃</span>
-                </div>
-                <input
-                  type="range"
-                  class="temp-slider"
-                  id="temp-${def.id}"
-                  min="${def.minTemp}"
-                  max="${def.maxTemp}"
-                  step="0.1"
-                  value="${entry.temp}"
-                  data-space="${def.id}"
-                  data-field="temp"
-                >
-              </div>
-            </div>
-
-            <div class="space-foot">
-              <span id="reason-${def.id}">-</span>
-              <span class="space-tax-amt" id="taxAmt-${def.id}">0원</span>
-            </div>
-          `;
-
-          listEl.appendChild(card);
-        });
-
-        listEl.querySelectorAll('input[type="range"]').forEach((input) => {
-          input.addEventListener('input', (e) => {
-            const id = e.target.getAttribute('data-space');
-            const field = e.target.getAttribute('data-field');
-            const val = Number(e.target.value);
-            state.preset = '';
-            state.spaces[id][field] = field === 'minutes' ? Math.round(val) : Math.round(val * 10) / 10;
-            saveState();
-            render();
-          });
-        });
-      }
-
-      function renderGauge(report) {
-        const markersEl = document.getElementById('gaugeMarkers');
-        const avgEl = document.getElementById('avgIndicator');
-        markersEl.innerHTML = '';
-        avgEl.innerHTML = '';
-
-        const ns = 'http://www.w3.org/2000/svg';
-        const mk = (tag, attrs) => {
-          const el = document.createElementNS(ns, tag);
-          Object.keys(attrs).forEach((k) => el.setAttribute(k, attrs[k]));
-          return el;
-        };
-
-        const active = report.items.filter((i) => i.minutes > 0);
-        const placed = [];
-
-        active.forEach((item) => {
-          const x = tempToX(item.temp);
-          let yRow = 0;
-          placed.forEach((p) => {
-            if (Math.abs(p.x - x) < 42 && p.yRow === yRow) yRow = (yRow + 1) % 2;
-          });
-          placed.push({ x, yRow });
-
-          const cy = yRow === 0 ? 79 : 66;
-          const color = item.status === 'tax' ? '#e07655' : (item.status === 'warn' ? '#e5b35a' : '#6ca68d');
-
-          markersEl.appendChild(mk('line', {
-            x1: x.toFixed(1),
-            y1: cy + 5,
-            x2: x.toFixed(1),
-            y2: 96,
-            stroke: color,
-            'stroke-width': 1.4,
-            opacity: 0.75
-          }));
-          markersEl.appendChild(mk('circle', {
-            cx: x.toFixed(1),
-            cy: cy,
-            r: 5,
-            fill: color,
-            stroke: '#0f1419',
-            'stroke-width': 1.5
-          }));
-          const label = mk('text', {
-            x: Math.max(36, Math.min(604, x)).toFixed(1),
-            y: (cy - 8).toFixed(1),
-            'text-anchor': 'middle',
-            fill: '#ece6dc',
-            'font-size': 10,
-            'font-family': 'Pretendard, Apple SD Gothic Neo, Noto Sans KR, sans-serif'
-          });
-          label.textContent = item.name;
-          markersEl.appendChild(label);
-        });
-
-        const avgX = tempToX(report.avgTemp);
-        avgEl.appendChild(mk('polygon', {
-          points: `${(avgX - 6).toFixed(1)},109 ${(avgX + 6).toFixed(1)},109 ${avgX.toFixed(1)},101`,
-          fill: '#f4efe6'
-        }));
-        const avgText = mk('text', {
-          x: Math.max(46, Math.min(594, avgX)).toFixed(1),
-          y: 154,
-          'text-anchor': 'middle',
-          fill: '#ece6dc',
-          'font-size': 10.5,
-          'font-family': 'SFMono-Regular, D2Coding, Consolas, monospace'
-        });
-        avgText.textContent = `평균 체감 ${report.avgTemp.toFixed(1)}℃`;
-        avgEl.appendChild(avgText);
-      }
-
-      function render() {
-        const report = calculateReport(state);
-
-        // Threshold x sync
-        const tx = tempToX(THRESHOLD_TEMP);
-        const tLine = document.getElementById('thresholdLine');
-        tLine.setAttribute('x1', tx.toFixed(1));
-        tLine.setAttribute('x2', tx.toFixed(1));
-
-        // Preset buttons active state
-        document.querySelectorAll('.preset-btn[data-preset]').forEach((btn) => {
-          btn.classList.toggle('active', btn.getAttribute('data-preset') === state.preset);
-        });
-
-        // Toggles sync
-        document.getElementById('shelterRuleToggle').checked = state.shelterRule;
-        document.getElementById('wasteHeatToggle').checked = state.wasteHeatBonus;
-        document.getElementById('toggleZeroBtn').textContent = state.hideZero ? '전체 보기' : '0분 숨기기';
-
-        // Stats
-        document.getElementById('statTotalHours').textContent = `${(report.totalMinutes / 60).toFixed(1)}h`;
-        const avgEl = document.getElementById('statAvgTemp');
-        avgEl.textContent = `${report.avgTemp.toFixed(1)}℃`;
-        avgEl.className = `stat-value ${report.avgTemp < THRESHOLD_TEMP ? 'cool' : 'exempt'}`;
-        document.getElementById('statDegreeHours').textContent = `${report.totalDegreeHours.toFixed(1)}℃·h`;
-
-        // Space cards update
-        report.items.forEach((item) => {
-          const card = document.getElementById(`card-${item.id}`);
-          const badge = document.getElementById(`badge-${item.id}`);
-          const minInput = document.getElementById(`min-${item.id}`);
-          const tempInput = document.getElementById(`temp-${item.id}`);
-          const minVal = document.getElementById(`minVal-${item.id}`);
-          const tempVal = document.getElementById(`tempVal-${item.id}`);
-          const reason = document.getElementById(`reason-${item.id}`);
-          const taxAmt = document.getElementById(`taxAmt-${item.id}`);
-
-          minInput.value = item.minutes;
-          tempInput.value = item.temp;
-          minVal.textContent = formatDuration(item.minutes);
-          tempVal.textContent = `${item.temp.toFixed(1)}℃`;
-          reason.textContent = item.reason;
-          taxAmt.textContent = `${formatWon(item.taxAmount)}원`;
-
-          card.classList.remove('is-taxed', 'is-exempt', 'is-warn');
-          badge.classList.remove('badge-tax', 'badge-exempt', 'badge-warn');
-
-          if (item.status === 'tax') {
-            card.classList.add('is-taxed');
-            badge.classList.add('badge-tax');
-            badge.textContent = `과세 -${item.delta.toFixed(1)}℃`;
-          } else if (item.status === 'warn') {
-            card.classList.add('is-warn');
-            badge.classList.add('badge-warn');
-            badge.textContent = `면세 · 주의`;
-          } else {
-            card.classList.add('is-exempt');
-            badge.classList.add('badge-exempt');
-            badge.textContent = item.minutes === 0 ? '미체류' : '면세';
-          }
-        });
-
-        // 24h notice
-        const warnEl = document.getElementById('timeWarning');
-        if (report.totalMinutes > 1440) {
-          const over = report.totalMinutes - 1440;
-          warnEl.textContent = `입력된 총 체류 시간이 24시간을 ${formatDuration(over)} 초과했습니다. 실제 하루 기준으로 조정하면 더 정확합니다.`;
-          warnEl.classList.add('visible');
-        } else {
-          warnEl.classList.remove('visible');
-        }
-
-        // Gauge SVG
-        renderGauge(report);
-
-        // Bill card
-        const stamp = document.getElementById('billStamp');
-        stamp.textContent = report.stampText;
-        stamp.classList.toggle('exempt', report.stampExempt);
-
-        document.getElementById('billExemptHours').textContent = `${(report.exemptMinutes / 60).toFixed(1)}h`;
-        document.getElementById('billTotalAmount').textContent = formatWon(report.finalTotal);
-        document.getElementById('billTotalWrap').classList.toggle('exempt', report.finalTotal === 0);
-        document.getElementById('billEffectiveDelta').textContent = `${report.totalDegreeHours.toFixed(1)} ℃·h`;
-
-        const billItemsEl = document.getElementById('billItems');
-        billItemsEl.innerHTML = '';
-        const visibleItems = state.hideZero ? report.items.filter((i) => i.minutes > 0) : report.items;
-
-        if (visibleItems.length === 0) {
-          const li = document.createElement('li');
-          li.className = 'bill-item';
-          li.innerHTML = '<span class="bill-item-title">표시할 체류 공간이 없습니다.</span>';
-          billItemsEl.appendChild(li);
-        } else {
-          visibleItems.forEach((item) => {
-            const li = document.createElement('li');
-            li.className = 'bill-item';
-            li.innerHTML = `
-              <span class="bill-item-title">${item.name} (${item.temp.toFixed(1)}℃)</span>
-              <span class="bill-item-amt">${formatWon(item.taxAmount)}원</span>
-              <span class="bill-item-sub">${formatDuration(item.minutes)} · ${item.reason}</span>
-            `;
-            billItemsEl.appendChild(li);
-          });
-        }
-
-        const adjEl = document.getElementById('billAdjustments');
-        adjEl.innerHTML = `
-          <div class="adj-row">
-            <span>과세 소계</span>
-            <span>${formatWon(report.subtotal)}원</span>
-          </div>
-          <div class="adj-row ${report.retroactiveTriggered ? 'surcharge' : ''}">
-            <span>공공 쉼터 90분 제한</span>
-            <span>${report.retroactiveTriggered ? '역청구 발동' : (state.shelterRule ? '적용 중 · 정상' : '완화(초과분만)')}</span>
-          </div>
-          <div class="adj-row ${state.wasteHeatBonus ? 'credit' : ''}">
-            <span>폐열 환류 보너스 (25%)</span>
-            <span>${state.wasteHeatBonus ? `-${formatWon(report.rebate)}원` : '미적용'}</span>
-          </div>
-        `;
-
-        const callout = document.getElementById('billCallout');
-        callout.textContent = report.calloutText;
-        callout.classList.toggle('exempt', report.finalTotal === 0);
-
-        // Cache latest formatted report text for copy button
-        window.__latestBillText = buildCopyText(report);
-      }
-
-      function buildCopyText(report) {
+      function buildBodyTempCopyText(report, currentState) {
+        const hideZero = Boolean(currentState && currentState.hideZero);
+        const wasteHeatBonus = Boolean(currentState && currentState.wasteHeatBonus);
         const lines = [
-          '[한결 · 『체온 세율』 체감 1℃ 세금 고지서]',
-          '2038 · 남부행정구 체감세무과 (가상 설정)',
+          "[한결 · 『체온 세율』 체감 1℃ 세금 고지서]",
+          "2038 · 남부행정구 체감세무과 (가상 설정)",
           `최종 청구 세액: ${formatWon(report.finalTotal)}원 (${report.stampText})`,
           `총 체류: ${formatDuration(report.totalMinutes)} | 평균 체감: ${report.avgTemp.toFixed(1)}℃ | 과세 냉각량: ${report.totalDegreeHours.toFixed(1)}℃·h`,
-          '--- 공간별 내역 ---'
+          "--- 공간별 내역 ---"
         ];
         report.items.forEach((item) => {
-          if (item.minutes > 0 || !state.hideZero) {
+          if (item.minutes > 0 || !hideZero) {
             lines.push(`- ${item.name} ${formatDuration(item.minutes)} / ${item.temp.toFixed(1)}℃ : ${formatWon(item.taxAmount)}원 (${item.reason})`);
           }
         });
-        if (state.wasteHeatBonus) {
+        if (wasteHeatBonus) {
           lines.push(`폐열 환류 보너스(-25%): -${formatWon(report.rebate)}원`);
         }
-        lines.push('※ 본 웹앱은 AI 도구와 협업하여 제작되었습니다. 작품 내 세율·수치는 가상의 설정입니다.');
-        return lines.join('\n');
+        lines.push("※ 본 웹앱은 AI 도구와 협업하여 제작되었습니다. 작품 내 세율·수치는 가상의 설정입니다.");
+        return lines.join("\n");
       }
 
-      let toastTimer = null;
-      function showToast(msg) {
-        const toast = document.getElementById('toast');
-        toast.textContent = msg;
-        toast.classList.add('show');
-        if (toastTimer) window.clearTimeout(toastTimer);
-        toastTimer = window.setTimeout(() => {
-          toast.classList.remove('show');
-        }, 2200);
-      }
+      /* --- src/apps/body-temp-tax/view.mjs --- */
+      function initBodyTempTaxApp() {
+        const store = createStore(BODY_TEMP_STORAGE_KEY, {
+          fallback: createDefaultBodyTempState,
+          parse: parseBodyTempState
+        });
 
-      function copyTextFallback(text) {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.setAttribute('readonly', '');
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        let ok = false;
-        try {
-          ok = document.execCommand('copy');
-        } catch (err) {
-          ok = false;
+        let state = store.load().data;
+        let latestBillText = "";
+        const toast = createToast("#toast", { duration: 2200 });
+
+        function saveState() {
+          store.save(state);
         }
-        document.body.removeChild(ta);
-        return ok;
-      }
 
-      // Bind global controls
-      document.querySelectorAll('.preset-btn[data-preset]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const key = btn.getAttribute('data-preset');
-          const preset = PRESETS[key];
-          if (!preset) return;
-          state.preset = key;
-          state.shelterRule = preset.shelterRule;
-          state.wasteHeatBonus = preset.wasteHeatBonus;
-          state.spaces = JSON.parse(JSON.stringify(preset.spaces));
+        function buildSpaceControls() {
+          const listEl = document.getElementById("spaceList");
+          listEl.innerHTML = "";
+
+          SPACE_DEFS.forEach((def) => {
+            const entry = state.spaces[def.id];
+            const card = document.createElement("div");
+            card.className = "space-card";
+            card.id = `card-${def.id}`;
+
+            card.innerHTML = `
+              <div class="space-top">
+                <div class="space-name-group">
+                  <span class="space-code">${def.code}</span>
+                  <span class="space-name">${def.name}</span>
+                </div>
+                <span class="space-badge badge-exempt" id="badge-${def.id}">면세</span>
+              </div>
+
+              <div class="slider-grid">
+                <div class="control-group">
+                  <div class="control-label">
+                    <label for="min-${def.id}">체류 시간</label>
+                    <span class="control-readout" id="minVal-${def.id}">${formatDuration(entry.minutes)}</span>
+                  </div>
+                  <input
+                    type="range"
+                    id="min-${def.id}"
+                    min="0"
+                    max="720"
+                    step="${def.isShelter ? 1 : 5}"
+                    value="${entry.minutes}"
+                    data-space="${def.id}"
+                    data-field="minutes"
+                  >
+                </div>
+
+                <div class="control-group">
+                  <div class="control-label">
+                    <label for="temp-${def.id}">설정 · 체감 온도</label>
+                    <span class="control-readout" id="tempVal-${def.id}">${entry.temp.toFixed(1)}℃</span>
+                  </div>
+                  <input
+                    type="range"
+                    class="temp-slider"
+                    id="temp-${def.id}"
+                    min="${def.minTemp}"
+                    max="${def.maxTemp}"
+                    step="0.1"
+                    value="${entry.temp}"
+                    data-space="${def.id}"
+                    data-field="temp"
+                  >
+                </div>
+              </div>
+
+              <div class="space-foot">
+                <span id="reason-${def.id}">-</span>
+                <span class="space-tax-amt" id="taxAmt-${def.id}">0원</span>
+              </div>
+            `;
+
+            listEl.appendChild(card);
+          });
+
+          listEl.querySelectorAll('input[type="range"]').forEach((input) => {
+            input.addEventListener("input", (e) => {
+              const id = e.target.getAttribute("data-space");
+              const field = e.target.getAttribute("data-field");
+              const val = Number(e.target.value);
+              state.preset = "";
+              state.spaces[id][field] = field === "minutes" ? Math.round(val) : Math.round(val * 10) / 10;
+              saveState();
+              render();
+            });
+          });
+        }
+
+        function renderGauge(report) {
+          const markersEl = document.getElementById("gaugeMarkers");
+          const avgEl = document.getElementById("avgIndicator");
+          markersEl.innerHTML = "";
+          avgEl.innerHTML = "";
+
+          const ns = "http://www.w3.org/2000/svg";
+          const mk = (tag, attrs) => {
+            const el = document.createElementNS(ns, tag);
+            Object.keys(attrs).forEach((k) => el.setAttribute(k, attrs[k]));
+            return el;
+          };
+
+          const active = report.items.filter((i) => i.minutes > 0);
+          const placed = [];
+
+          active.forEach((item) => {
+            const x = tempToX(item.temp);
+            let yRow = 0;
+            placed.forEach((p) => {
+              if (Math.abs(p.x - x) < 42 && p.yRow === yRow) yRow = (yRow + 1) % 2;
+            });
+            placed.push({ x, yRow });
+
+            const cy = yRow === 0 ? 79 : 66;
+            const color = item.status === "tax" ? "#e07655" : (item.status === "warn" ? "#e5b35a" : "#6ca68d");
+
+            markersEl.appendChild(mk("line", {
+              x1: x.toFixed(1),
+              y1: cy + 5,
+              x2: x.toFixed(1),
+              y2: 96,
+              stroke: color,
+              "stroke-width": 1.4,
+              opacity: 0.75
+            }));
+            markersEl.appendChild(mk("circle", {
+              cx: x.toFixed(1),
+              cy: cy,
+              r: 5,
+              fill: color,
+              stroke: "#0f1419",
+              "stroke-width": 1.5
+            }));
+            const label = mk("text", {
+              x: Math.max(36, Math.min(604, x)).toFixed(1),
+              y: (cy - 8).toFixed(1),
+              "text-anchor": "middle",
+              fill: "#ece6dc",
+              "font-size": 10,
+              "font-family": "Pretendard, Apple SD Gothic Neo, Noto Sans KR, sans-serif"
+            });
+            label.textContent = item.name;
+            markersEl.appendChild(label);
+          });
+
+          const avgX = tempToX(report.avgTemp);
+          avgEl.appendChild(mk("polygon", {
+            points: `${(avgX - 6).toFixed(1)},109 ${(avgX + 6).toFixed(1)},109 ${avgX.toFixed(1)},101`,
+            fill: "#f4efe6"
+          }));
+          const avgText = mk("text", {
+            x: Math.max(46, Math.min(594, avgX)).toFixed(1),
+            y: 154,
+            "text-anchor": "middle",
+            fill: "#ece6dc",
+            "font-size": 10.5,
+            "font-family": "SFMono-Regular, D2Coding, Consolas, monospace"
+          });
+          avgText.textContent = `평균 체감 ${report.avgTemp.toFixed(1)}℃`;
+          avgEl.appendChild(avgText);
+        }
+
+        function render() {
+          const report = calculateReport(state);
+
+          const tx = tempToX(THRESHOLD_TEMP);
+          const tLine = document.getElementById("thresholdLine");
+          tLine.setAttribute("x1", tx.toFixed(1));
+          tLine.setAttribute("x2", tx.toFixed(1));
+
+          document.querySelectorAll(".preset-btn[data-preset]").forEach((btn) => {
+            btn.classList.toggle("active", btn.getAttribute("data-preset") === state.preset);
+          });
+
+          document.getElementById("shelterRuleToggle").checked = state.shelterRule;
+          document.getElementById("wasteHeatToggle").checked = state.wasteHeatBonus;
+          document.getElementById("toggleZeroBtn").textContent = state.hideZero ? "전체 보기" : "0분 숨기기";
+
+          document.getElementById("statTotalHours").textContent = `${(report.totalMinutes / 60).toFixed(1)}h`;
+          const avgEl = document.getElementById("statAvgTemp");
+          avgEl.textContent = `${report.avgTemp.toFixed(1)}℃`;
+          avgEl.className = `stat-value ${report.avgTemp < THRESHOLD_TEMP ? "cool" : "exempt"}`;
+          document.getElementById("statDegreeHours").textContent = `${report.totalDegreeHours.toFixed(1)}℃·h`;
+
+          report.items.forEach((item) => {
+            const card = document.getElementById(`card-${item.id}`);
+            const badge = document.getElementById(`badge-${item.id}`);
+            const minInput = document.getElementById(`min-${item.id}`);
+            const tempInput = document.getElementById(`temp-${item.id}`);
+            const minVal = document.getElementById(`minVal-${item.id}`);
+            const tempVal = document.getElementById(`tempVal-${item.id}`);
+            const reason = document.getElementById(`reason-${item.id}`);
+            const taxAmt = document.getElementById(`taxAmt-${item.id}`);
+
+            minInput.value = item.minutes;
+            tempInput.value = item.temp;
+            minVal.textContent = formatDuration(item.minutes);
+            tempVal.textContent = `${item.temp.toFixed(1)}℃`;
+            reason.textContent = item.reason;
+            taxAmt.textContent = `${formatWon(item.taxAmount)}원`;
+
+            card.classList.remove("is-taxed", "is-exempt", "is-warn");
+            badge.classList.remove("badge-tax", "badge-exempt", "badge-warn");
+
+            if (item.status === "tax") {
+              card.classList.add("is-taxed");
+              badge.classList.add("badge-tax");
+              badge.textContent = `과세 -${item.delta.toFixed(1)}℃`;
+            } else if (item.status === "warn") {
+              card.classList.add("is-warn");
+              badge.classList.add("badge-warn");
+              badge.textContent = "면세 · 주의";
+            } else {
+              card.classList.add("is-exempt");
+              badge.classList.add("badge-exempt");
+              badge.textContent = item.minutes === 0 ? "미체류" : "면세";
+            }
+          });
+
+          const warnEl = document.getElementById("timeWarning");
+          if (report.totalMinutes > 1440) {
+            const over = report.totalMinutes - 1440;
+            warnEl.textContent = `입력된 총 체류 시간이 24시간을 ${formatDuration(over)} 초과했습니다. 실제 하루 기준으로 조정하면 더 정확합니다.`;
+            warnEl.classList.add("visible");
+          } else {
+            warnEl.classList.remove("visible");
+          }
+
+          renderGauge(report);
+
+          const stamp = document.getElementById("billStamp");
+          stamp.textContent = report.stampText;
+          stamp.classList.toggle("exempt", report.stampExempt);
+
+          document.getElementById("billExemptHours").textContent = `${(report.exemptMinutes / 60).toFixed(1)}h`;
+          document.getElementById("billTotalAmount").textContent = formatWon(report.finalTotal);
+          document.getElementById("billTotalWrap").classList.toggle("exempt", report.finalTotal === 0);
+          document.getElementById("billEffectiveDelta").textContent = `${report.totalDegreeHours.toFixed(1)} ℃·h`;
+
+          const billItemsEl = document.getElementById("billItems");
+          billItemsEl.innerHTML = "";
+          const visibleItems = state.hideZero ? report.items.filter((i) => i.minutes > 0) : report.items;
+
+          if (visibleItems.length === 0) {
+            const li = document.createElement("li");
+            li.className = "bill-item";
+            li.innerHTML = '<span class="bill-item-title">표시할 체류 공간이 없습니다.</span>';
+            billItemsEl.appendChild(li);
+          } else {
+            visibleItems.forEach((item) => {
+              const li = document.createElement("li");
+              li.className = "bill-item";
+              li.innerHTML = `
+                <span class="bill-item-title">${item.name} (${item.temp.toFixed(1)}℃)</span>
+                <span class="bill-item-amt">${formatWon(item.taxAmount)}원</span>
+                <span class="bill-item-sub">${formatDuration(item.minutes)} · ${item.reason}</span>
+              `;
+              billItemsEl.appendChild(li);
+            });
+          }
+
+          const adjEl = document.getElementById("billAdjustments");
+          adjEl.innerHTML = `
+            <div class="adj-row">
+              <span>과세 소계</span>
+              <span>${formatWon(report.subtotal)}원</span>
+            </div>
+            <div class="adj-row ${report.retroactiveTriggered ? "surcharge" : ""}">
+              <span>공공 쉼터 90분 제한</span>
+              <span>${report.retroactiveTriggered ? "역청구 발동" : (state.shelterRule ? "적용 중 · 정상" : "완화(초과분만)")}</span>
+            </div>
+            <div class="adj-row ${state.wasteHeatBonus ? "credit" : ""}">
+              <span>폐열 환류 보너스 (25%)</span>
+              <span>${state.wasteHeatBonus ? `-${formatWon(report.rebate)}원` : "미적용"}</span>
+            </div>
+          `;
+
+          const callout = document.getElementById("billCallout");
+          callout.textContent = report.calloutText;
+          callout.classList.toggle("exempt", report.finalTotal === 0);
+
+          latestBillText = buildBodyTempCopyText(report, state);
+        }
+
+        document.querySelectorAll(".preset-btn[data-preset]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const key = btn.getAttribute("data-preset");
+            const preset = PRESETS[key];
+            if (!preset) return;
+            state.preset = key;
+            state.shelterRule = preset.shelterRule;
+            state.wasteHeatBonus = preset.wasteHeatBonus;
+            state.spaces = JSON.parse(JSON.stringify(preset.spaces));
+            saveState();
+            render();
+            toast.show(`‘${btn.textContent}’ 값을 불러왔습니다.`);
+          });
+        });
+
+        document.getElementById("resetBtn").addEventListener("click", () => {
+          state = createDefaultBodyTempState();
           saveState();
           render();
-          showToast(`‘${btn.textContent}’ 값을 불러왔습니다.`);
+          toast.show("기본값으로 초기화했습니다.");
         });
-      });
 
-      document.getElementById('resetBtn').addEventListener('click', () => {
-        state = defaultState();
-        saveState();
-        render();
-        showToast('기본값으로 초기화했습니다.');
-      });
+        document.getElementById("shelterRuleToggle").addEventListener("change", (e) => {
+          state.shelterRule = e.target.checked;
+          saveState();
+          render();
+        });
 
-      document.getElementById('shelterRuleToggle').addEventListener('change', (e) => {
-        state.shelterRule = e.target.checked;
-        saveState();
-        render();
-      });
+        document.getElementById("wasteHeatToggle").addEventListener("change", (e) => {
+          state.wasteHeatBonus = e.target.checked;
+          saveState();
+          render();
+        });
 
-      document.getElementById('wasteHeatToggle').addEventListener('change', (e) => {
-        state.wasteHeatBonus = e.target.checked;
-        saveState();
-        render();
-      });
+        document.getElementById("toggleZeroBtn").addEventListener("click", () => {
+          state.hideZero = !state.hideZero;
+          saveState();
+          render();
+        });
 
-      document.getElementById('toggleZeroBtn').addEventListener('click', () => {
-        state.hideZero = !state.hideZero;
-        saveState();
-        render();
-      });
-
-      document.getElementById('copyResultBtn').addEventListener('click', () => {
-        const text = window.__latestBillText || '';
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(() => {
-            showToast('고지서 결과를 복사했습니다.');
-          }).catch(() => {
-            const ok = copyTextFallback(text);
-            showToast(ok ? '고지서 결과를 복사했습니다.' : '복사에 실패했습니다. 직접 선택해 주세요.');
+        document.getElementById("copyResultBtn").addEventListener("click", () => {
+          copyText(latestBillText).then((result) => {
+            toast.show(
+              result.ok
+                ? "고지서 결과를 복사했습니다."
+                : "복사에 실패했습니다. 직접 선택해 주세요."
+            );
           });
-        } else {
-          const ok = copyTextFallback(text);
-          showToast(ok ? '고지서 결과를 복사했습니다.' : '복사에 실패했습니다. 직접 선택해 주세요.');
-        }
-      });
+        });
 
-      buildSpaceControls();
-      render();
+        buildSpaceControls();
+        render();
+      }
+
+      initBodyTempTaxApp();
     })();
   </script>
 </body>
